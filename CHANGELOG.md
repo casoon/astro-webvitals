@@ -7,6 +7,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Changed
+
+- **Pages:** the live demo notes that CLS only comes from Chrome and Edge and that a page loaded from the cache has no TTFB.
+
 ## [0.6.1] - 2026-12-09
 
 ### Changed

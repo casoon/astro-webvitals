@@ -7,6 +7,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.6.1] - 2026-12-09
+
 ### Changed
 
 - **Dashboard:** an empty dashboard says in plain words how it fills up, and both the empty view and the header link back to the page you came from on the same site.

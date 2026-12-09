@@ -1,0 +1,211 @@
+---
+import { WebVitals } from '@casoon/astro-webvitals';
+import { Demo } from '@casoon/pages-theme/components';
+import Base from '@casoon/pages-theme/layouts/Base.astro';
+import { url } from '@casoon/pages-theme/url';
+import shoe from '../../assets/sample-shoe.svg?url';
+
+// The problems inside the stage are deliberate: they are what the page checks and the
+// accessibility heuristic report. check-site.cjs leaves the stage out of axe for that reason.
+---
+
+<Base
+  title="Sample page with problems"
+  description="A sample shop page with deliberate gaps, to see what @casoon/astro-webvitals reports: missing alt text, an empty link, an unlabelled field and a late layout shift."
+>
+  <div class="page">
+    <h1>Sample page with problems</h1>
+    <p class="lead">
+      The shop section below has deliberate gaps. The panel in the corner lists what the
+      component finds, and the dashboard compares this page with the demo page.
+    </p>
+
+    <Demo title="Spring sale (example shop)">
+      <div class="demo">
+        <div class="controls">
+          <button type="button" class="button primary" data-consent="true">Allow measurement</button>
+          <a class="button" href={url('__web-vitals/')}>Open the dashboard</a>
+          <a class="button" href={url('demo/')}>Back to the demo</a>
+        </div>
+        <p class="status" id="sample-status" aria-live="polite">Waiting for consent — nothing is measured.</p>
+
+        <div class="shop">
+          <div class="products">
+          <h1>Spring sale</h1>
+          <h3>Shoes</h3>
+          <img src={shoe} width="320" height="180" />
+          <a href={url('demo/sample/')}><svg aria-hidden="true" width="16" height="16"></svg></a>
+          <form>
+            <input type="search" placeholder="Search" />
+            <button type="button"></button>
+          </form>
+          </div>
+        </div>
+
+        <WebVitals consent={false} debug dashboard position="bottom-right" />
+
+        <script>
+          import { hasDemoConsent, openOverlay, setDemoConsent } from '../../demo-session';
+
+          const allow = document.querySelector<HTMLButtonElement>('[data-consent]')!;
+          const status = document.getElementById('sample-status')!;
+
+          // A promo banner that arrives late at the top and pushes the whole page down: a
+          // layout shift (CLS), as an ad or a late cookie banner would cause.
+          setTimeout(() => {
+            const banner = document.createElement('p');
+            banner.className = 'sample-banner';
+            banner.textContent = 'Free shipping this week (a late banner, added after 1.2 s)';
+            document.querySelector('.page')!.prepend(banner);
+          }, 1200);
+
+          function start(fromClick: boolean) {
+            setDemoConsent(true);
+            allow.disabled = true;
+            status.textContent = fromClick
+              ? 'Measuring. The panel in the corner shows the accessibility findings.'
+              : 'Measuring, with the consent you gave on the demo page. The panel shows the findings.';
+            openOverlay('accessibility');
+          }
+          allow.addEventListener('click', () => start(true));
+          if (hasDemoConsent()) start(false);
+        </script>
+      </div>
+    </Demo>
+
+    <h2>What is wrong here</h2>
+    <ul class="notes">
+      <li>The product image has no <code>alt</code> text.</li>
+      <li>The cart link contains only a hidden icon, so it has no name.</li>
+      <li>The search field and the submit button have no label.</li>
+      <li>A second <code>h1</code> and a jump from <code>h1</code> to <code>h3</code>.</li>
+      <li>A banner appears after the first paint and shifts the content: that is CLS.</li>
+    </ul>
+    <p>
+      <a class="inline" href={url('__web-vitals/')}>Open the dashboard</a> ·
+      <a class="inline" href={url('docs/guides/accessibility/')}>Accessibility checks</a>
+    </p>
+  </div>
+</Base>
+
+<style>
+  .page {
+    display: grid;
+    gap: 28px;
+    max-width: var(--max);
+    margin: 0 auto;
+    padding: 56px 24px 96px;
+  }
+  .page > h1 {
+    margin: 0;
+  }
+  .page > .lead,
+  .page > p {
+    max-width: 68ch;
+    margin: -16px 0 0;
+    color: var(--muted);
+  }
+  .page > h2 {
+    margin: 20px 0 0;
+  }
+  .notes {
+    display: grid;
+    gap: 10px;
+    max-width: 72ch;
+    margin: -12px 0 0;
+    padding-left: 1.2em;
+  }
+  .demo {
+    display: grid;
+    gap: 16px;
+    padding: 20px;
+  }
+  .controls {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+  }
+  .button {
+    display: inline-flex;
+    align-items: center;
+    min-height: 40px;
+    padding: 0 14px;
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    background: var(--surface);
+    color: var(--text);
+    font: inherit;
+    font-size: 14px;
+    font-weight: 600;
+    text-decoration: none;
+    cursor: pointer;
+  }
+  .button.primary {
+    border-color: var(--accent);
+    background: var(--accent);
+    color: var(--accent-contrast, #fff);
+  }
+  .button:disabled {
+    opacity: 0.5;
+    cursor: default;
+  }
+  .button:focus-visible {
+    outline: 2px solid var(--accent);
+    outline-offset: 2px;
+  }
+  .status {
+    margin: 0;
+    color: var(--muted);
+    font-size: 14px;
+  }
+  .shop {
+    display: grid;
+    justify-items: start;
+    gap: 10px;
+    padding: 16px;
+    border: 1px dashed var(--border);
+    border-radius: 12px;
+  }
+  .products {
+    display: grid;
+    justify-items: start;
+    gap: 10px;
+    width: 100%;
+    padding: 16px;
+    border-radius: 8px;
+    background: var(--surface);
+  }
+  .shop h1,
+  .shop h3 {
+    margin: 0;
+  }
+  .shop img {
+    max-width: 100%;
+    height: auto;
+  }
+  .shop form {
+    display: flex;
+    gap: 8px;
+  }
+  .shop input,
+  .shop form button {
+    min-height: 36px;
+    padding: 0 10px;
+    border: 1px solid var(--border);
+    border-radius: 6px;
+    background: var(--surface);
+    color: var(--text);
+    font: inherit;
+  }
+  .shop form button {
+    min-width: 40px;
+  }
+  .page :global(.sample-banner) {
+    margin: 0;
+    padding: 96px 16px;
+    border-radius: 8px;
+    background: var(--accent);
+    color: var(--accent-contrast, #fff);
+    font-weight: 600;
+  }
+</style>

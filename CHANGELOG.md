@@ -10,6 +10,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ### Changed
 
 - **Pages:** the live demo notes that CLS only comes from Chrome and Edge and that a page loaded from the cache has no TTFB.
+- **Contributors:** development uses Node 22 (`.nvmrc`, `volta.json`), `CONTRIBUTING.md` is short and points to the documentation, and unused files (`test.html`, `.prettierrc`, `.npmignore`, `.claude`) are gone.
 
 ## [0.6.1] - 2026-12-09
 

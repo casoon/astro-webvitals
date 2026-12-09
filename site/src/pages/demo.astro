@@ -17,38 +17,53 @@ const endpoint = url('demo/report');
   <div class="page">
     <h1>Live demo</h1>
     <p class="lead">
-      This page renders <code>&lt;WebVitals consent=&#123;false&#125; debug dashboard endpoint=… /&gt;</code>.
-      Until you allow measurement, no observer runs and nothing is recorded. Afterwards the
-      debug overlay opens and every report the component sends appears below, byte for byte.
+      Try the component on this page in under a minute: it measures how fast the page loads and
+      reacts, shows what it would send to your server, and checks a second page that has
+      deliberate problems. Nothing leaves your browser.
     </p>
 
-    <Callout type="note">
-      Nothing leaves your browser: requests to <code>{endpoint}</code> are answered on this
-      page, because GitHub Pages cannot store them. On your site they go to your own route.
-    </Callout>
-
-    <Demo
-      title="Consent, measurement, report"
-      lead="Allow measurement, then click, scroll or switch tabs: LCP and INP are finalised by your input, and a batch is sent every three seconds."
-    >
+    <Demo title="Try it in three steps">
       <div class="demo" data-endpoint={endpoint}>
-        <div class="controls">
-          <button type="button" class="button primary" data-consent="true">Allow measurement</button>
-          <button type="button" class="button" data-consent="false" disabled>Withdraw consent</button>
-          <a class="button" href={`${url('demo/')}?q=private-search#section`}>Reload with a query string</a>
-          <a class="button" href={url('__web-vitals/')}>Open the dashboard</a>
-        </div>
+        <ol class="steps">
+          <li class="step" data-step="1">
+            <h3>Allow measurement</h3>
+            <p>Nothing is measured until a visitor agrees, as with a consent banner on your site.</p>
+            <div class="controls">
+              <button type="button" class="button primary" data-consent="true">Allow measurement</button>
+              <button type="button" class="button" data-consent="false" disabled>Withdraw consent</button>
+            </div>
+          </li>
+          <li class="step" data-step="2">
+            <h3>Read the results</h3>
+            <p>
+              Below are the metrics of this page and the exact report your server would receive.
+              The panel in the corner shows a score; open it for details. Click or scroll to
+              finalise LCP and INP.
+            </p>
+          </li>
+          <li class="step" data-step="3">
+            <h3>Check a page with problems</h3>
+            <p>
+              A sample shop page with a missing alt text, an empty link, an unlabelled field and a
+              late banner. Then compare both pages in the dashboard.
+            </p>
+            <div class="controls">
+              <a class="button" href={url('demo/sample/')}>Open the sample page</a>
+              <a class="button" href={url('__web-vitals/')}>Open the dashboard</a>
+            </div>
+          </li>
+        </ol>
         <p class="status" id="demo-status" aria-live="polite">Waiting for consent — nothing is measured.</p>
 
         <div class="panels">
           <section aria-labelledby="demo-metrics-heading">
             <h3 id="demo-metrics-heading">Metrics in this page</h3>
-            <p class="hint">From the <code>webvitals:metric</code> event.</p>
+            <p class="hint">Each value with its rating from the Web Vitals thresholds.</p>
             <ul class="metrics" id="demo-metrics"><li class="empty">None yet.</li></ul>
           </section>
           <section aria-labelledby="demo-report-heading">
-            <h3 id="demo-report-heading">Last report to the endpoint</h3>
-            <p class="hint" id="demo-report-meta">No report sent yet.</p>
+            <h3 id="demo-report-heading">Report to your server</h3>
+            <p class="hint" id="demo-report-meta">No report sent yet. One follows every three seconds.</p>
             <pre class="report" id="demo-report" tabindex="0" aria-label="Last report body as JSON">{'{ }'}</pre>
           </section>
         </div>
@@ -63,7 +78,7 @@ const endpoint = url('demo/report');
         />
 
         <script>
-          import { setWebVitalsConsent } from '@casoon/astro-webvitals/consent';
+          import { hasDemoConsent, setDemoConsent } from '../demo-session';
 
           const endpointPath = new URL(
             document.querySelector('[data-demo] .demo')!.getAttribute('data-endpoint')!,
@@ -74,6 +89,7 @@ const endpoint = url('demo/report');
           const report = document.getElementById('demo-report')!;
           const reportMeta = document.getElementById('demo-report-meta')!;
           const [allow, withdraw] = document.querySelectorAll<HTMLButtonElement>('[data-consent]');
+          const steps = document.querySelectorAll<HTMLElement>('.step');
           let reports = 0;
 
           function showReport(body: string, transport: string) {
@@ -115,29 +131,50 @@ const endpoint = url('demo/report');
             );
           });
 
-          function setConsent(granted: boolean) {
-            setWebVitalsConsent(granted);
+          function show(granted: boolean) {
             allow.disabled = granted;
             withdraw.disabled = !granted;
+            steps.forEach((step, index) => {
+              step.dataset.state = granted ? (index === 0 ? 'done' : 'active') : index === 0 ? 'active' : '';
+            });
             status.textContent = granted
-              ? 'Measuring. The debug overlay is open in the corner; reports follow every three seconds.'
-              : 'Consent withdrawn: recording stopped, buffered and queued reports deleted, overlay closed.';
+              ? 'Measuring. Results appear below and in the panel in the corner.'
+              : 'Waiting for consent — nothing is measured.';
+          }
+          function setConsent(granted: boolean) {
+            setDemoConsent(granted);
+            show(granted);
+            if (!granted) status.textContent = 'Consent withdrawn: recording stopped, unsent reports deleted, panel closed.';
           }
           allow.addEventListener('click', () => setConsent(true));
           withdraw.addEventListener('click', () => setConsent(false));
+          if (hasDemoConsent()) {
+            setDemoConsent(true);
+            show(true);
+          } else show(false);
         </script>
       </div>
     </Demo>
 
-    <h2>What to look for</h2>
+    <Callout type="note">
+      Requests to <code>{endpoint}</code> are answered on this page, because GitHub Pages cannot
+      store them. On your site they go to your own route. The demo remembers your consent until
+      you close the tab; the component itself leaves that to your consent tool.
+    </Callout>
+
+    <h2>For developers</h2>
     <ul class="notes">
+      <li>
+        This page renders <code>&lt;WebVitals consent=&#123;false&#125; debug dashboard endpoint=… /&gt;</code>
+        and grants consent with <code>setWebVitalsConsent(true)</code>.
+      </li>
       <li>
         <strong>Before consent</strong> nothing runs: no overlay, no metrics, no report. The same
         holds for <code>respectDnt</code> with Do Not Track or Global Privacy Control.
       </li>
       <li>
-        <strong>The report's <code>url</code></strong> is origin and path. Reload with a query
-        string: <code>?q=private-search#section</code> does not appear unless the site sets
+        <strong>The report's <code>url</code></strong> is origin and path. After a reload with a
+        query string (link below), <code>?q=private-search#section</code> does not appear unless the site sets
         <code>fullUrl</code>. There is no user agent unless it sets <code>includeUserAgent</code>.
       </li>
       <li>
@@ -146,10 +183,8 @@ const endpoint = url('demo/report');
         <code>delta</code> from web-vitals.
       </li>
       <li>
-        <strong>The <a class="inline" href={url('__web-vitals/')}>dashboard</a></strong> keeps
-        the metrics and page checks of this page in your browser's storage. Consent is not
-        stored, so allow measurement again after a reload to add another load and see the p75;
-        <em>Clear local data</em> removes everything.
+        <strong>The dashboard</strong> keeps the metrics and page checks of each page in this
+        browser's storage, with the p75 over several loads; <em>Clear local data</em> removes them.
       </li>
       <li>
         <strong>Withdrawing consent</strong> stops recording at once and removes the overlay;
@@ -157,8 +192,10 @@ const endpoint = url('demo/report');
       </li>
     </ul>
     <p>
+      <a class="inline" href={`${url('demo/')}?q=private-search#section`}>Reload with a query string</a> ·
       <a class="inline" href={url('docs/guides/privacy/')}>Privacy and consent</a> ·
-      <a class="inline" href={url('docs/guides/endpoint/')}>Reporting to an endpoint</a>
+      <a class="inline" href={url('docs/guides/endpoint/')}>Reporting to an endpoint</a> ·
+      <a class="inline" href={url('docs/guides/dashboard/')}>Dashboard and overlay</a>
     </p>
   </div>
 </Base>
@@ -227,6 +264,58 @@ const endpoint = url('demo/report');
   .button:focus-visible {
     outline: 2px solid var(--accent);
     outline-offset: 2px;
+  }
+  .steps {
+    display: grid;
+    gap: 12px;
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 240px), 1fr));
+    margin: 0;
+    padding: 0;
+    list-style: none;
+    counter-reset: step;
+  }
+  .step {
+    display: grid;
+    align-content: start;
+    gap: 8px;
+    padding: 16px;
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    background: var(--surface);
+    counter-increment: step;
+  }
+  .step h3 {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    margin: 0;
+    font-size: 15px;
+  }
+  .step h3::before {
+    content: counter(step);
+    display: inline-grid;
+    place-items: center;
+    width: 26px;
+    height: 26px;
+    border-radius: 50%;
+    background: var(--border);
+    color: var(--text);
+    font-size: 13px;
+  }
+  .step[data-state='active'] {
+    border-color: var(--accent);
+  }
+  .step[data-state='active'] h3::before {
+    background: var(--accent);
+    color: var(--accent-contrast, #fff);
+  }
+  .step[data-state='done'] h3::before {
+    content: '✓';
+  }
+  .step p {
+    margin: 0;
+    color: var(--muted);
+    font-size: 14px;
   }
   .status {
     margin: 0;

@@ -17,11 +17,11 @@ import { parseChangelog } from '@casoon/pages-theme/lib/changelog';
 import pages from 'virtual:casoon-pages/config';
 import { url } from '@casoon/pages-theme/url';
 import { readFile } from 'node:fs/promises';
-// Real captures, 23 November 2026, headless Chromium.
-// dashboard.webp (1400 px) and dashboard-narrow.webp (first page card at 400 px), 0.5.1:
-// a build of this site with <WebVitals dashboard /> added to the start page and the
-// quickstart, served under its real address; each page loaded and clicked a few times.
-// overlay-*.webp, 0.5.0: the debug overlay on a copy of examples/pages/sample.html, a page
+// Real captures, headless Chromium.
+// dashboard.webp (1400 px) and dashboard-narrow.webp (first page card at 400 px), 0.6.0,
+// 9 December 2026: the live demo flow on a build of this site served under its real
+// address — consent on /demo/, then /demo/ and /demo/sample/ each loaded a few times.
+// overlay-*.webp, 0.5.0, 23 November 2026: the debug overlay on a copy of examples/pages/sample.html, a page
 // with deliberate gaps, in the demo build (examples/demo/).
 // Retake them when the UI changes.
 import dashboardNarrow from '../assets/dashboard-narrow.webp?url';
@@ -70,11 +70,11 @@ const latestRelease = pages.changelog
           src={dashboardShot}
           width="1400"
           height="950"
-          alt="Screenshot of the local Web Vitals dashboard: 2 pages, 12 latest metrics, 0 page issues. The card for the start page of this site shows CLS, DOM, FCP, INP, LCP and TTFB, each with its p75 over 3 loads and rated good, and 10 passed page checks; below it the card for the quickstart page."
+          alt="Screenshot of the local Web Vitals dashboard: 2 pages, 13 latest metrics, 3 page issues. The card for the demo's sample page shows CLS 0.108 rated needs improvement and DOM, FCP, INP, LCP and TTFB rated good, each with its p75 over 2 loads, and the page checks: 3 issues (1 image without alt, 1 empty link, 1 unlabelled control), 1 recommendation (2 h1 headings) and 6 passed; below it the card for the demo page."
         />
       </picture>
       <figcaption>
-        The local dashboard after a few visits to two pages of this site in one browser: QA data, not field data. The <a class="inline" href={url('demo/')}>live demo</a> shows the overlay, the reports and <a class="inline" href={url('__web-vitals/')}>this dashboard</a> in this site.
+        The local dashboard after a few visits to the two pages of the <a class="inline" href={url('demo/')}>live demo</a>: QA data, not field data. Try the demo and you get <a class="inline" href={url('__web-vitals/')}>this dashboard</a> in your own browser.
       </figcaption>
     </figure>
   </Hero>

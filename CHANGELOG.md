@@ -7,6 +7,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Changed
+
+- **Pages:** the live demo guides through three steps, remembers consent for the browser session and adds a sample page with deliberate problems; the start-page dashboard screenshot shows exactly that flow.
+
 ## [0.6.0] - 2026-11-24
 
 ### Added

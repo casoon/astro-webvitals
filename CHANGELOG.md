@@ -9,8 +9,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Changed
 
+- **Dashboard:** an empty dashboard says in plain words how it fills up, and both the empty view and the header link back to the page you came from on the same site.
 - **Pages:** the project site uses the current shared theme (0.23.2).
 - **Pages:** the live demo guides through three steps, remembers consent for the browser session and adds a sample page with deliberate problems; the start-page dashboard screenshot shows exactly that flow.
+
+### Fixed
+
+- **Dashboard:** primary buttons meet 4.5:1 contrast in the dark theme.
 
 ## [0.6.0] - 2026-11-24
 

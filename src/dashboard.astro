@@ -28,6 +28,7 @@ const sitemapPassEnabled =
         --accent-soft: #e8eeff;
         --good: #18794e;
         --good-soft: #e5f5ec;
+        --on-accent: #ffffff;
         --needs-improvement: #9a5a00;
         --needs-improvement-soft: #fff1dc;
         --poor: #bd3030;
@@ -46,6 +47,7 @@ const sitemapPassEnabled =
           --accent-soft: #22366f;
           --good: #72d2a0;
           --good-soft: #183d30;
+          --on-accent: #111827;
           --needs-improvement: #ffc067;
           --needs-improvement-soft: #4c3516;
           --poor: #ff9a9a;
@@ -69,11 +71,17 @@ const sitemapPassEnabled =
       .button:hover { border-color: var(--accent); background: var(--accent-soft); }
       .button:active { transform: translateY(1px); }
       .button:focus-visible { outline: 3px solid var(--accent-soft); outline-offset: 2px; }
-      .button.primary { border-color: var(--accent); background: var(--accent); color: #fff; }
+      .button.primary { border-color: var(--accent); background: var(--accent); color: var(--on-accent); }
       .button.primary:hover { filter: brightness(1.08); }
       .pass-note { max-width: 19rem; margin: 0; color: var(--muted); font-size: .72rem; line-height: 1.35; text-align: right; }
       main { padding-top: 2rem; }
-      .empty { max-width: 42rem; margin: 3.5rem auto; padding: 2rem; border: 1px dashed var(--line); border-radius: .85rem; background: var(--surface-raised); color: var(--muted); line-height: 1.55; text-align: center; }
+      .empty { display: grid; justify-items: center; gap: .75rem; max-width: 42rem; margin: 3.5rem auto; padding: 2rem; border: 1px dashed var(--line); border-radius: .85rem; background: var(--surface-raised); color: var(--muted); line-height: 1.55; text-align: center; }
+      .empty p { margin: 0; }
+      .empty .empty-title { color: var(--ink); font-size: 1.15rem; font-weight: 700; }
+      .empty .button { text-decoration: none; }
+      .back { display: inline-block; margin: 0 0 1rem; color: var(--accent); font-size: .9rem; font-weight: 650; text-decoration: none; }
+      .back:hover { text-decoration: underline; }
+      .back[hidden] { display: none; }
       .route-list { display: grid; gap: 1rem; }
       .route { border: 1px solid var(--line); border-radius: .85rem; background: var(--surface); overflow: hidden; }
       .route-header { display: flex; align-items: baseline; justify-content: space-between; gap: 1rem; padding: 1rem 1.15rem; border-bottom: 1px solid var(--line); background: var(--surface-raised); }
@@ -127,6 +135,7 @@ const sitemapPassEnabled =
     <div class="shell">
       <header class="masthead">
         <div>
+          <a class="back" id="back" href="" hidden>← Back</a>
           <p class="kicker"><span class="signal" aria-hidden="true"></span> Browser-local field data</p>
           <h1>{title}</h1>
           <p class="intro">The latest measurements from this browser, grouped by page. This view never sends data anywhere.</p>
@@ -158,6 +167,21 @@ const sitemapPassEnabled =
       const sitemapPass = document.querySelector<HTMLButtonElement>("#sitemap-pass");
       const passNote = document.querySelector<HTMLParagraphElement>("#pass-note")!;
       const summary = document.querySelector<HTMLParagraphElement>("#summary")!;
+
+      // A way back to the page the visitor came from, when it is on this site.
+      const backUrl = (() => {
+        try {
+          const url = new URL(document.referrer);
+          return url.origin === location.origin && url.pathname !== location.pathname ? url : undefined;
+        } catch {
+          return undefined;
+        }
+      })();
+      if (backUrl) {
+        const back = document.querySelector<HTMLAnchorElement>("#back")!;
+        back.href = backUrl.href;
+        back.hidden = false;
+      }
 
       type Metric = ReturnType<typeof readDashboardMetrics>[number];
       type PageAudit = ReturnType<typeof readDashboardPageAudits>[number];
@@ -271,9 +295,21 @@ const sitemapPassEnabled =
 
         content.replaceChildren();
         if (byUrl.size === 0) {
-          const empty = document.createElement("p");
+          const empty = document.createElement("div");
           empty.className = "empty";
-          empty.textContent = "No local RUM measurements yet. Visit a page that enables WebVitals with dashboard={true}, then return here.";
+          const heading = document.createElement("p");
+          heading.className = "empty-title";
+          heading.textContent = "Nothing measured in this browser yet";
+          const text = document.createElement("p");
+          text.textContent = "The dashboard fills up when you open pages of this site that collect Web Vitals, and allow measurement if the site asks for it. Then come back here.";
+          empty.append(heading, text);
+          if (backUrl) {
+            const back = document.createElement("a");
+            back.className = "button primary";
+            back.href = backUrl.href;
+            back.textContent = "Back to the previous page";
+            empty.append(back);
+          }
           content.append(empty);
           return;
         }

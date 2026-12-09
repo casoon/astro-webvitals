@@ -40,6 +40,10 @@ const endpoint = url('demo/report');
               The panel in the corner shows a score; open it for details. Click or scroll to
               finalise LCP and INP.
             </p>
+            <p class="aside">
+              Not every browser reports everything: CLS only comes from Chrome and Edge, and a page
+              loaded from the cache (with the Back button, say) has no TTFB.
+            </p>
           </li>
           <li class="step" data-step="3">
             <h3>Check a page with problems</h3>
@@ -316,6 +320,9 @@ const endpoint = url('demo/report');
     margin: 0;
     color: var(--muted);
     font-size: 14px;
+  }
+  .step .aside {
+    font-size: 13px;
   }
   .status {
     margin: 0;

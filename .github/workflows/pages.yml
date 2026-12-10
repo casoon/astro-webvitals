@@ -20,6 +20,8 @@ jobs:
     timeout-minutes: 15
     steps:
       - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
 
       # The showcase reads fixtures captured by examples/capture.mjs and committed in
       # examples/output/. The live demo (site/src/pages/demo.astro) renders the package

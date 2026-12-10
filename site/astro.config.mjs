@@ -10,6 +10,7 @@ export default defineConfig({
   integrations: [
     casoonPages({
       name: 'astro-webvitals',
+      casoon: { path: '/performance-optimierung/', label: 'Performance-Optimierung' },
       description:
         'Web Vitals monitoring for Astro: official metrics, consent-gated reporting to your own endpoint, a local dashboard and a development overlay.',
       tagline: 'Web Vitals monitoring for Astro',

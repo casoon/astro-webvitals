@@ -3,13 +3,156 @@
  * image alt/dimensions, and indexability.
  */
 
-import type { SeoInfo } from "./state";
+import type {
+	NodeAssessment,
+	PageAssessment,
+	SchemaRuleAssessment,
+	TypedVocabIssue,
+} from "@casoon/structured-data-wasm";
+import type { SeoInfo, SeoLdResult } from "./state";
 import { state } from "./state";
 import {
 	escapeHTML,
 	preserveContentScroll,
 	updateDebugOverlay,
 } from "./ui/debug-overlay";
+
+type StructuredDataChecks = typeof import("@casoon/structured-data-wasm");
+
+// The web-checks rules are WebAssembly; they load once, on first use, and only
+// here in the overlay chunk — never on the production path.
+let checks: StructuredDataChecks | null = null;
+let checksFailed = false;
+let checksLoading: Promise<void> | null = null;
+
+function loadChecks(): Promise<void> {
+	checksLoading ??= (async () => {
+		try {
+			const [module, wasm] = await Promise.all([
+				import("@casoon/structured-data-wasm"),
+				import("@casoon/structured-data-wasm/structured_data_wasm_bg.wasm?url"),
+			]);
+			await module.default({ module_or_path: wasm.default });
+			checks = module;
+		} catch {
+			checksFailed = true;
+		}
+	})();
+	return checksLoading;
+}
+
+const featureName = (feature: string) => feature.replace(/_/g, " ");
+
+function vocabMessage(issue: TypedVocabIssue): string {
+	const hint = "suggestion" in issue && issue.suggestion;
+	const didYouMean = hint ? ` (did you mean "${hint}"?)` : "";
+	switch (issue.kind) {
+		case "unknown_type":
+			return `${issue.schema_type}: unknown type${didYouMean}`;
+		case "unknown_property":
+			return `${issue.schema_type}: unknown property "${issue.property}"${didYouMean}`;
+		case "invalid_property_domain":
+			return `${issue.schema_type}: property "${issue.property}" belongs on ${issue.expected_domain}`;
+		case "invalid_range":
+			return `${issue.schema_type}: property "${issue.property}" has a value of the wrong kind (expected ${issue.expected})`;
+	}
+}
+
+function retiredMessage(assessment: SchemaRuleAssessment): string {
+	return `${assessment.schema_type}: Google no longer shows a rich result for ${featureName(assessment.feature)}`;
+}
+
+function nodeMessages(node: NodeAssessment) {
+	const issues: string[] = [];
+	const hints: string[] = [];
+	const info: string[] = [];
+	for (const a of node.assessments) {
+		for (const path of a.missing_required ?? [])
+			issues.push(
+				`${a.schema_type} is missing "${path}" (${featureName(a.feature)})`,
+			);
+		for (const path of a.missing_recommended ?? [])
+			hints.push(`${a.schema_type} could add "${path}"`);
+		if (a.availability === "retired") info.push(retiredMessage(a));
+	}
+	for (const issue of node.vocab_issues) issues.push(vocabMessage(issue));
+	return { issues, hints, info };
+}
+
+function parseOnly(scripts: string[]): SeoLdResult[] {
+	return scripts.map((raw, i) => {
+		let error: string | null = null;
+		try {
+			JSON.parse(raw);
+		} catch (e: any) {
+			error = e?.message || "Invalid JSON";
+		}
+		return {
+			index: i + 1,
+			raw,
+			error,
+			types: [],
+			issues: [],
+			hints: [],
+			info: [],
+		};
+	});
+}
+
+function assessJsonLd(
+	scripts: string[],
+): Pick<SeoInfo, "ldResults" | "ldDuplicates" | "ldNote"> {
+	if (!scripts.length) return { ldResults: [], ldDuplicates: [], ldNote: "" };
+	if (!checks) {
+		if (!checksFailed) void loadChecks().then(refreshSEO);
+		return {
+			ldResults: parseOnly(scripts),
+			ldDuplicates: [],
+			ldNote: checksFailed
+				? "web-checks rules could not be loaded; JSON syntax only."
+				: "Loading web-checks rules…",
+		};
+	}
+	let page: PageAssessment;
+	try {
+		page = checks.assess(scripts);
+	} catch {
+		return {
+			ldResults: parseOnly(scripts),
+			ldDuplicates: [],
+			ldNote: "web-checks rules failed; JSON syntax only.",
+		};
+	}
+	const ldResults = page.blocks.map((block): SeoLdResult => {
+		const issues: string[] = block.issues
+			.filter((i) => i !== "invalid_json")
+			.map((i) => `Structure: ${i.replace(/_/g, " ")}`);
+		const hints: string[] = [];
+		const info: string[] = [];
+		for (const node of block.nodes) {
+			const found = nodeMessages(node);
+			issues.push(...found.issues);
+			hints.push(...found.hints);
+			info.push(...found.info);
+		}
+		return {
+			index: block.index + 1,
+			raw: scripts[block.index] ?? "",
+			error: block.json_error ?? null,
+			types: block.nodes.flatMap((n) => n.types),
+			issues,
+			hints,
+			info,
+		};
+	});
+	return {
+		ldResults,
+		ldDuplicates: page.duplicate_types.map(
+			(d) => `${d.schema_type} appears in ${d.blocks.length} blocks`,
+		),
+		ldNote: "",
+	};
+}
 
 export function analyzeSEO(): SeoInfo {
 	const doc = document;
@@ -46,60 +189,8 @@ export function analyzeSEO(): SeoInfo {
 
 	const ldScripts = Array.from(
 		doc.querySelectorAll('script[type="application/ld+json"]'),
-	);
-	const ldResults = ldScripts.map((script, i) => {
-		const raw = script.textContent || "";
-		let parsed: any = null;
-		let error = null;
-		const warnings: string[] = [];
-		try {
-			parsed = JSON.parse(raw);
-			const ctx = parsed["@context"];
-			const type =
-				parsed["@type"] ||
-				(Array.isArray(parsed["@graph"])
-					? parsed["@graph"][0]?.["@type"]
-					: undefined);
-			if (!ctx) warnings.push("Missing @context");
-			if (!type) warnings.push("Missing @type");
-
-			const typeLower = (Array.isArray(type) ? type[0] : type || "")
-				.toString()
-				.toLowerCase();
-			const hasField = (key: string) =>
-				parsed[key] ||
-				(Array.isArray(parsed["@graph"]) &&
-					parsed["@graph"].some((item: any) => item[key]));
-
-			if (typeLower.includes("article")) {
-				["headline", "image", "author"].forEach((f) => {
-					if (!hasField(f)) warnings.push(`Article missing ${f}`);
-				});
-			}
-			if (typeLower.includes("product")) {
-				["name", "image", "offers"].forEach((f) => {
-					if (!hasField(f)) warnings.push(`Product missing ${f}`);
-				});
-			}
-			if (typeLower.includes("organization")) {
-				["name", "logo"].forEach((f) => {
-					if (!hasField(f)) warnings.push(`Organization missing ${f}`);
-				});
-			}
-			if (typeLower.includes("website")) {
-				["name", "url"].forEach((f) => {
-					if (!hasField(f)) warnings.push(`WebSite missing ${f}`);
-				});
-			}
-			if (typeLower.includes("breadcrumblist")) {
-				if (!hasField("itemListElement"))
-					warnings.push("BreadcrumbList missing itemListElement");
-			}
-		} catch (e: any) {
-			error = e?.message || "Invalid JSON";
-		}
-		return { index: i + 1, raw, parsed, error, warnings };
-	});
+	).map((script) => script.textContent || "");
+	const { ldResults, ldDuplicates, ldNote } = assessJsonLd(ldScripts);
 
 	const og = {
 		title: getProp("og:title"),
@@ -148,6 +239,8 @@ export function analyzeSEO(): SeoInfo {
 		emptyHeadings,
 		headings,
 		ldResults,
+		ldDuplicates,
+		ldNote,
 		og,
 		twitter,
 		images,
@@ -224,12 +317,21 @@ export function formatSEOReport(): string {
 		lines.push(
 			`  #${ld.index}: ${ld.error ? `${no} parse error: ${ld.error}` : "ok"}`,
 		);
-		if (ld.warnings?.length) {
-			ld.warnings.forEach((w) => {
-				lines.push(`    ⚠️ ${w}`);
-			});
-		}
+		if (ld.types.length) lines.push(`    Types: ${ld.types.join(", ")}`);
+		ld.issues.forEach((w) => {
+			lines.push(`    ${no} ${w}`);
+		});
+		ld.hints.forEach((w) => {
+			lines.push(`    ⚠️ ${w}`);
+		});
+		ld.info.forEach((w) => {
+			lines.push(`    ℹ️ ${w}`);
+		});
 	});
+	seoInfo.ldDuplicates.forEach((d) => {
+		lines.push(`  ⚠️ ${d}`);
+	});
+	if (seoInfo.ldNote) lines.push(`  ${seoInfo.ldNote}`);
 	lines.push("");
 	lines.push(`Images missing alt: ${seoInfo.missingAlt.length}`);
 	lines.push(`Images missing dimensions: ${seoInfo.missingDimensions.length}`);
@@ -270,6 +372,14 @@ export function getSEOContent(): string {
       <span style="color: ${ok ? "#E5E7EB" : "#F59E0B"};">${escapeHTML(String(value || "—"))}</span>
     </div>
   `;
+
+	const ldLines = (messages: string[], color: string) =>
+		messages
+			.map(
+				(m) =>
+					`<div style="color: ${color}; font-size: 10px; margin-top: 4px;">${escapeHTML(m)}</div>`,
+			)
+			.join("");
 
 	const ogMissing = (["title", "description", "image"] as const).filter(
 		(k) => !seoInfo.og[k],
@@ -356,12 +466,14 @@ export function getSEOContent(): string {
                 color: ${ld.error ? "#F59E0B" : "#E5E7EB"};
                 font-size: 11px;
               ">
-                #${ld.index}: ${ld.error ? `Parse error: ${escapeHTML(ld.error)}` : "Valid JSON"}
-                ${ld.warnings?.length ? `<div style="color: #F59E0B; font-size: 10px; margin-top: 4px;">Warnings: ${ld.warnings.map(escapeHTML).join(", ")}</div>` : ""}
+                #${ld.index}: ${ld.error ? `Parse error: ${escapeHTML(ld.error)}` : ld.types.length ? escapeHTML(ld.types.join(", ")) : "Valid JSON"}
+                ${ldLines(ld.issues, "#EF4444")}${ldLines(ld.hints, "#F59E0B")}${ldLines(ld.info, "#9CA3AF")}
               </div>
             `,
 							)
 							.join("")}
+            ${ldLines(seoInfo.ldDuplicates, "#F59E0B")}
+            ${seoInfo.ldNote ? `<div style="color: #9CA3AF; font-size: 10px;">${escapeHTML(seoInfo.ldNote)}</div>` : ""}
             ${seoInfo.ldResults.length > 3 ? `<div style="color: #6B7280; font-size: 10px;">+ ${seoInfo.ldResults.length - 3} more</div>` : ""}
           </div>
         `

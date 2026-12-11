@@ -8,6 +8,9 @@ importers:
 
   .:
     dependencies:
+      '@casoon/structured-data-wasm':
+        specifier: ^0.1.0
+        version: 0.1.0
       web-vitals:
         specifier: ^6.2.3
         version: 6.2.3
@@ -259,6 +262,10 @@ packages:
   '@capsizecss/unpack@4.0.1':
     resolution: {integrity: sha512-CuNiSqg7+e1cO/GjffyMOm5Tt2jUF9CWHHnvQ/UkqvtkGfHdgwEC0wpmq7fkN3gxwpRnrAN0WzO3vREKmNolMQ==}
     engines: {node: '>=18'}
+
+  '@casoon/structured-data-wasm@0.1.0':
+    resolution: {integrity: sha512-Wm/ik9BcztyngyhJIP76HSzFbyvQE+7SDeeYCjqr5dGK11KZWynXkbsL9yecMvPU1SQPtMniRnv6WnKdIdEYew==}
+    engines: {node: '>=22.12.0'}
 
   '@clack/core@1.6.0':
     resolution: {integrity: sha512-4GZynIB2IIe431odxesswvWTCP6orvqd6e2b07b3VFWBQRqUqIHc/EPIZwFoKS692QBp+ooPuXKaJV8g4kXuYA==}
@@ -2101,6 +2108,8 @@ snapshots:
   '@capsizecss/unpack@4.0.1':
     dependencies:
       fontkitten: 1.0.3
+
+  '@casoon/structured-data-wasm@0.1.0': {}
 
   '@clack/core@1.6.0':
     dependencies:

@@ -14,6 +14,8 @@ Supports Astro v4–v7.
 - Optional Long Tasks (50ms or longer)
 - Optional diagnostic attribution for LCP, CLS and INP
 
+The overlay's SEO tab checks JSON-LD with the web-checks rules (`@casoon/structured-data-wasm`), loaded as WebAssembly only in the overlay.
+
 The production path does not initialize the overlay, console capture, SEO inspection, or accessibility heuristic.
 
 ## Install

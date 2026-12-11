@@ -1,0 +1,77 @@
+{
+  "source": "examples/pages/sample.html",
+  "findings": [
+    {
+      "ruleId": "zoom/viewport-missing",
+      "outcome": "review",
+      "severity": "high",
+      "element": "<html>",
+      "message": "The document has no viewport declaration."
+    },
+    {
+      "ruleId": "headings/skip-level",
+      "outcome": "review",
+      "severity": "medium",
+      "element": "<h3>",
+      "message": "The outline skips from h1 to h3."
+    },
+    {
+      "ruleId": "images/alt-missing",
+      "outcome": "fail",
+      "severity": "high",
+      "element": "<img src=\"/shoes.jpg\">",
+      "message": "The image has no alt attribute."
+    },
+    {
+      "ruleId": "forms/placeholder-as-label",
+      "outcome": "review",
+      "severity": "medium",
+      "element": "<input>",
+      "message": "The field uses the placeholder instead of a label."
+    },
+    {
+      "ruleId": "landmarks/navigation-missing",
+      "outcome": "review",
+      "severity": "low",
+      "element": "<html>",
+      "message": "The document has no navigation landmark."
+    },
+    {
+      "ruleId": "landmarks/banner-missing",
+      "outcome": "review",
+      "severity": "low",
+      "element": "<html>",
+      "message": "The document has no banner landmark."
+    },
+    {
+      "ruleId": "landmarks/contentinfo-missing",
+      "outcome": "review",
+      "severity": "low",
+      "element": "<html>",
+      "message": "The document has no contentinfo landmark."
+    },
+    {
+      "ruleId": "links/name-missing",
+      "outcome": "fail",
+      "severity": "critical",
+      "element": "<a href=\"/cart\">",
+      "message": "The link has no accessible name."
+    },
+    {
+      "ruleId": "buttons/name-missing",
+      "outcome": "fail",
+      "severity": "critical",
+      "element": "<button>",
+      "message": "The button has no accessible name."
+    },
+    {
+      "ruleId": "forms/purpose-missing",
+      "outcome": "review",
+      "severity": "medium",
+      "element": "<input id=\"email\">",
+      "message": "The field \"Email\" seems to ask for information about the user but has no autocomplete token."
+    }
+  ],
+  "untested": 16,
+  "rulesNotRun": 32
+}

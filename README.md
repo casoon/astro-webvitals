@@ -16,7 +16,7 @@ Supports Astro v4–v7.
 
 The overlay's SEO tab checks JSON-LD with the web-checks rules (`@casoon/structured-data-wasm`), loaded as WebAssembly only in the overlay.
 
-The production path does not initialize the overlay, console capture, SEO inspection, or accessibility heuristic.
+The production path does not initialize the overlay, console capture, SEO inspection, or accessibility scan.
 
 ## Install
 

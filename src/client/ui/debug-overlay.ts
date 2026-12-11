@@ -416,116 +416,62 @@ export function getVitalsContent(): string {
 	return html;
 }
 
+const OUTCOME_STYLE: Record<
+	"fail" | "review" | "untested",
+	{ label: string; color: string; description: string }
+> = {
+	fail: {
+		label: "Fail",
+		color: "#EF4444",
+		description: "The rule found a definite problem.",
+	},
+	review: {
+		label: "Review",
+		color: "#F59E0B",
+		description: "Needs a human check; the rule cannot decide alone.",
+	},
+	untested: {
+		label: "Untested",
+		color: "#9CA3AF",
+		description: "Not decidable here. This is not a pass.",
+	},
+};
+
+const SEVERITY_ORDER = { critical: 0, high: 1, medium: 2, low: 3 } as const;
+
+function a11yNote(text: string, color = "#9CA3AF"): string {
+	return `<div style="padding: 16px; text-align: center; color: ${color}; font-size: 11px;">${escapeHTML(text)}</div>`;
+}
+
 export function getAccessibilityContent(): string {
-	if (state.wcagIssues.length === 0) {
-		return `
-      <div style="text-align: center; padding: 20px;">
-        <div style="font-size: 32px; margin-bottom: 8px;">✅</div>
-        <div style="color: #10B981; font-weight: 500;">No accessibility issues detected</div>
-		<div style="color: #6B7280; font-size: 11px; margin-top: 4px;">No heuristic issues found</div>
-      </div>
-    `;
+	const a11y = state.a11y;
+	if (a11y.status === "idle" || a11y.status === "loading") {
+		return a11yNote("Loading accessibility rules…");
+	}
+	if (a11y.status === "failed") {
+		return a11yNote(
+			`Accessibility rules could not be loaded or run${a11y.error ? ` (${a11y.error})` : ""}. The page is not checked.`,
+			"#F59E0B",
+		);
 	}
 
-	// Group issues by type with full details
-	const groupedIssues = state.wcagIssues.reduce(
-		(acc: Record<string, any[]>, issue, index) => {
-			if (!acc[issue.type]) {
-				acc[issue.type] = [];
-			}
-			acc[issue.type].push({ ...issue, id: index });
-			return acc;
-		},
-		{},
-	);
+	const groups = (["fail", "review", "untested"] as const).map((outcome) => ({
+		outcome,
+		items: a11y.findings
+			.filter((f) => f.outcome === outcome)
+			.sort((x, y) => SEVERITY_ORDER[x.severity] - SEVERITY_ORDER[y.severity]),
+	}));
+	const confirmed = groups[0].items.length + groups[1].items.length;
 
-	const issueInfo: Record<
-		string,
-		{ icon: string; label: string; description: string; link: string }
-	> = {
-		"missing-alt": {
-			icon: "🖼️",
-			label: "Missing Alt Text",
-			description:
-				"Images should have descriptive alt text for screen readers.",
-			link: "https://web.dev/image-alt/",
-		},
-		"low-contrast": {
-			icon: "🎨",
-			label: "Low Contrast",
-			description:
-				"Text should have sufficient contrast ratio for readability.",
-			link: "https://web.dev/color-contrast/",
-		},
-		"missing-label": {
-			icon: "🏷️",
-			label: "Missing Labels",
-			description:
-				"Form elements and interactive controls need accessible labels.",
-			link: "https://web.dev/label/",
-		},
-		"missing-heading": {
-			icon: "📝",
-			label: "Heading Issues",
-			description:
-				"Heading levels should follow a logical hierarchy without skipping levels.",
-			link: "https://web.dev/heading-order/",
-		},
-		keyboard: {
-			icon: "⌨️",
-			label: "Keyboard Navigation",
-			description: "All interactive elements must be accessible via keyboard.",
-			link: "https://web.dev/keyboard-access/",
-		},
-	};
-
-	return `
-    <div style="padding: 4px;">
-      <!-- Summary header -->
-      <div style="
-        margin-bottom: 12px;
-        padding: 10px;
-        background: rgba(245, 158, 11, 0.1);
-        border-radius: 8px;
-        border: 1px solid rgba(245, 158, 11, 0.3);
-        display: flex;
-        align-items: center;
-        justify-content: space-between;
-      ">
-        <div>
-          <div style="font-size: 12px; font-weight: 600; color: #F59E0B;">
-            ⚠️ ${state.wcagIssues.length} Issue${state.wcagIssues.length !== 1 ? "s" : ""} Found
-          </div>
-          <div style="font-size: 10px; color: #9CA3AF; margin-top: 2px;">
-            Click to expand details
-          </div>
-        </div>
-        <div style="
-          background: rgba(245, 158, 11, 0.2);
-          color: #F59E0B;
-          padding: 4px 10px;
-          border-radius: 12px;
-          font-size: 12px;
-          font-weight: 600;
-        ">${Object.keys(groupedIssues).length} categories</div>
-      </div>
-
-      <!-- Issue categories -->
-      ${Object.entries(groupedIssues)
-				.map(([type, issues]) => {
-					const info = issueInfo[type] || {
-						icon: "❓",
-						label: type,
-						description: "",
-						link: "",
-					};
-					const isExpanded = state.expandedIssues.has(type);
-
-					return `
+	const groupHtml = groups
+		.filter((g) => g.items.length > 0)
+		.map(({ outcome, items }) => {
+			const style = OUTCOME_STYLE[outcome];
+			const isExpanded = state.expandedIssues.has(outcome);
+			return `
         <div style="margin-bottom: 8px;">
-          <!-- Category header (clickable) -->
           <div
-            data-webvitals-action="toggleAccessibilityIssue" data-webvitals-arg="${type}"
+            data-webvitals-action="toggleAccessibilityIssue" data-webvitals-arg="${outcome}"
             style="
               display: flex;
               justify-content: space-between;
@@ -533,34 +479,13 @@ export function getAccessibilityContent(): string {
               padding: 10px 12px;
               background: ${isExpanded ? "rgba(245, 158, 11, 0.15)" : "rgba(31, 41, 55, 0.5)"};
               border-radius: ${isExpanded ? "8px 8px 0 0" : "8px"};
-              border-left: 3px solid ${issues.length > 3 ? "#EF4444" : "#F59E0B"};
+              border-left: 3px solid ${style.color};
               cursor: pointer;
-              transition: all 0.2s;
             "
           >
-            <div style="display: flex; align-items: center; gap: 8px;">
-              <span>${info.icon}</span>
-              <span style="color: #E5E7EB; font-size: 12px; font-weight: 500;">${info.label}</span>
-            </div>
-            <div style="display: flex; align-items: center; gap: 8px;">
-              <span style="
-                background: ${issues.length > 3 ? "rgba(239, 68, 68, 0.2)" : "rgba(245, 158, 11, 0.2)"};
-                color: ${issues.length > 3 ? "#EF4444" : "#F59E0B"};
-                padding: 2px 8px;
-                border-radius: 12px;
-                font-size: 11px;
-                font-weight: 600;
-              ">${issues.length}</span>
-              <span style="
-                transform: rotate(${isExpanded ? "180deg" : "0deg"});
-                transition: transform 0.2s;
-                font-size: 10px;
-                color: #9CA3AF;
-              ">▼</span>
-            </div>
+            <span style="color: #E5E7EB; font-size: 12px; font-weight: 500;">${style.label}</span>
+            <span style="color: ${style.color}; font-size: 11px; font-weight: 600;">${items.length}</span>
           </div>
-
-          <!-- Expanded details -->
           ${
 						isExpanded
 							? `
@@ -571,23 +496,11 @@ export function getAccessibilityContent(): string {
               border-top: none;
               padding: 10px;
             ">
-              <!-- Description -->
-              <div style="
-                font-size: 11px;
-                color: #E5E7EB;
-                margin-bottom: 10px;
-                padding-bottom: 10px;
-                border-bottom: 1px solid rgba(255, 255, 255, 0.1);
-              ">
-                ${info.description}
-                ${info.link ? `<a href="${info.link}" target="_blank" rel="noopener noreferrer" style="color: #93C5FD; margin-left: 6px; text-decoration: underline;">Learn more →</a>` : ""}
-              </div>
-
-              <!-- Individual issues -->
-              ${issues
-								.slice(0, 10)
+              <div style="font-size: 11px; color: #9CA3AF; margin-bottom: 8px;">${style.description}</div>
+              ${items
+								.slice(0, 20)
 								.map(
-									(issue, i) => `
+									(item) => `
                 <div style="
                   font-size: 10px;
                   color: #E5E7EB;
@@ -598,47 +511,109 @@ export function getAccessibilityContent(): string {
                   font-family: 'SF Mono', Monaco, monospace;
                   word-break: break-all;
                 ">
-                  <span style="color: #6B7280;">${i + 1}.</span>
-                  <span style="color: #F59E0B;">${escapeHTML(issue.element || "Element")}</span>
-									${issue.message ? `<div style="color: #9CA3AF; margin-top: 2px; font-size: 9px;">${escapeHTML(issue.message)}</div>` : ""}
+                  <span style="color: ${style.color};">${escapeHTML(item.ruleId)}</span>
+                  <span style="color: #6B7280;"> · ${escapeHTML(item.severity)}${item.wcag.length ? ` · WCAG ${escapeHTML(item.wcag.join(", "))}` : ""}</span>
+                  <div style="color: #F59E0B; margin-top: 2px;">${escapeHTML(item.element)}</div>
+                  <div style="color: #9CA3AF; margin-top: 2px; font-size: 9px;">${escapeHTML(item.message)}${
+										item.helpUrl && /^https?:\/\//.test(item.helpUrl)
+											? ` <a href="${escapeHTML(item.helpUrl)}" target="_blank" rel="noopener noreferrer" style="color: #93C5FD;">Learn more →</a>`
+											: ""
+									}</div>
                 </div>
               `,
 								)
 								.join("")}
-
               ${
-								issues.length > 10
-									? `
-                <div style="font-size: 10px; color: #6B7280; text-align: center; padding: 4px;">
-                  ... and ${issues.length - 10} more
-                </div>
-              `
+								items.length > 20
+									? `<div style="font-size: 10px; color: #6B7280; text-align: center; padding: 4px;">... and ${items.length - 20} more</div>`
 									: ""
 							}
             </div>
           `
 							: ""
 					}
-        </div>
-      `;
-				})
-				.join("")}
+        </div>`;
+		})
+		.join("");
 
-      <!-- Tips -->
+	const notRunExpanded = state.expandedIssues.has("not-run");
+	const notRunHtml =
+		a11y.notRun.length === 0 && a11y.untestedScopes === 0
+			? ""
+			: `
+        <div style="margin-bottom: 8px;">
+          <div
+            data-webvitals-action="toggleAccessibilityIssue" data-webvitals-arg="not-run"
+            style="
+              display: flex;
+              justify-content: space-between;
+              align-items: center;
+              padding: 10px 12px;
+              background: rgba(31, 41, 55, 0.5);
+              border-radius: ${notRunExpanded ? "8px 8px 0 0" : "8px"};
+              border-left: 3px solid #6B7280;
+              cursor: pointer;
+            "
+          >
+            <span style="color: #E5E7EB; font-size: 12px; font-weight: 500;">Not run</span>
+            <span style="color: #9CA3AF; font-size: 11px; font-weight: 600;">${a11y.notRun.length}</span>
+          </div>
+          ${
+						notRunExpanded
+							? `
+            <div style="
+              background: rgba(31, 41, 55, 0.3);
+              border-radius: 0 0 8px 8px;
+              border: 1px solid rgba(255, 255, 255, 0.05);
+              border-top: none;
+              padding: 10px;
+            ">
+              <div style="font-size: 11px; color: #9CA3AF; margin-bottom: 8px;">
+                These rules did not run, so nothing is claimed about them. Contrast, focus visibility and other rendering-dependent rules need a rendering pass that is not enabled here.${
+									a11y.untestedScopes > 0
+										? ` ${a11y.untestedScopes} frame${a11y.untestedScopes !== 1 ? "s" : ""} could not be inspected.`
+										: ""
+								}
+              </div>
+              ${a11y.notRun
+								.map(
+									(run) => `
+                <div style="font-size: 10px; padding: 4px 8px; font-family: 'SF Mono', Monaco, monospace; word-break: break-all;">
+                  <span style="color: #E5E7EB;">${escapeHTML(run.ruleId)}</span>
+                  <span style="color: #6B7280;"> — ${escapeHTML(run.reason)}</span>
+                </div>
+              `,
+								)
+								.join("")}
+            </div>
+          `
+							: ""
+					}
+        </div>`;
+
+	const headerColor = confirmed > 0 ? "#F59E0B" : "#10B981";
+	return `
+    <div style="padding: 4px;">
       <div style="
-        margin-top: 12px;
+        margin-bottom: 12px;
         padding: 10px;
-        background: rgba(96, 165, 250, 0.1);
+        background: rgba(245, 158, 11, 0.1);
         border-radius: 8px;
-        border: 1px solid rgba(96, 165, 250, 0.2);
+        border: 1px solid rgba(245, 158, 11, 0.3);
       ">
-        <div style="font-size: 10px; color: #60A5FA; font-weight: 500; margin-bottom: 4px;">💡 Quick Wins</div>
-        <div style="font-size: 10px; color: #9CA3AF;">
-          ${state.wcagIssues.some((i) => i.type === "missing-alt") ? "• Add alt text to images for screen readers<br>" : ""}
-          ${state.wcagIssues.some((i) => i.type === "missing-label") ? "• Add labels to form inputs and buttons<br>" : ""}
-          ${state.wcagIssues.some((i) => i.type === "missing-heading") ? "• Fix heading hierarchy (h1 → h2 → h3)" : ""}
+        <div style="font-size: 12px; font-weight: 600; color: ${headerColor};">
+          ${
+						confirmed > 0
+							? `${confirmed} finding${confirmed !== 1 ? "s" : ""} (fail or review)`
+							: "No failing rules in the checks that ran"
+					}
+        </div>
+        <div style="font-size: 10px; color: #9CA3AF; margin-top: 2px;">
+          ${a11y.rulesRun} rules ran, ${a11y.notRun.length} did not run. Passing the rules that ran is not full WCAG conformance.
         </div>
       </div>
+      ${groupHtml}
+      ${notRunHtml}
     </div>
   `;
 }
@@ -935,7 +910,9 @@ export function updateDebugOverlay(): void {
 	if (!state.debugContainer) return;
 
 	const metricsCount = Object.keys(state.vitals).length;
-	const issuesCount = state.wcagIssues.length;
+	const issuesCount = state.a11y.findings.filter(
+		(f) => f.outcome !== "untested",
+	).length;
 
 	// Same score as the ring in the Vitals tab; accessibility issues are
 	// counted separately on their tab, not mixed into performance.
@@ -1233,6 +1210,7 @@ export function initDebugOverlay(): void {
 	(window as any).setWebVitalsTab = (tab: string) => {
 		state.activeTab = tab;
 		updateDebugOverlay();
+		if (tab === "accessibility" && config.checkAccessibility) void checkWCAG();
 	};
 
 	(window as any).toggleAccessibilityIssue = (type: string) => {
@@ -1267,8 +1245,8 @@ export function initDebugOverlay(): void {
 		if (!state.highlightEnabled) {
 			clearAccessibilityHighlights();
 		}
-		if (config.checkAccessibility) {
-			checkWCAG();
+		if (config.checkAccessibility && state.highlightEnabled) {
+			void checkWCAG();
 		}
 		updateDebugOverlay();
 	};

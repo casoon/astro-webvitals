@@ -81,6 +81,8 @@
     "node": ">=18.17.0"
   },
   "dependencies": {
+    "@casoon/a11y-browser": "^0.1.0",
+    "@casoon/a11y-wasm": "^0.18.0",
     "@casoon/structured-data-wasm": "^0.1.0",
     "web-vitals": "^6.2.3"
   }

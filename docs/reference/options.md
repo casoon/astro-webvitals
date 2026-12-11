@@ -51,8 +51,8 @@ See [Privacy](../../guides/privacy/) for runtime consent.
 | Prop | Type | Default | Description |
 | --- | --- | --- | --- |
 | `debug` | `boolean` | `false` | Overlay with live metrics, SEO inspection and console viewer. |
-| `checkAccessibility` | `boolean` | value of `debug` | Run the [accessibility heuristic](../../guides/accessibility/). |
-| `highlightAccessibility` | `boolean` | `false` | Outline elements the heuristic reports. |
+| `checkAccessibility` | `boolean` | value of `debug` | Run the [accessibility scan](../../guides/accessibility/). |
+| `highlightAccessibility` | `boolean` | `false` | Outline elements the scan reports. |
 | `consoleDock` | `boolean` | `false` | Resizable console viewer docked at the bottom of the page. |
 | `position` | `'top-right' \| 'top-left' \| 'bottom-right' \| 'bottom-left'` | `'bottom-right'` | Overlay position on desktop. |
 | `performanceBudget` | `{ LCP?, CLS?, FCP?, TTFB?, INP? }` | `2500`, `0.1`, `1800`, `800`, `200` | Thresholds for the overlay indicators only. |

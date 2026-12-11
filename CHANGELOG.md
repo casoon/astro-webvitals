@@ -9,6 +9,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Changed
 
+- **Debug overlay:** the Accessibility tab runs the barrierlab rule engine (`@casoon/a11y-browser`) instead of five hand-written checks. Findings show rule, outcome, severity and element; rules that did not run are listed with the reason, never as passed. The engine and its WebAssembly load lazily in the overlay only.
 - **Debug overlay:** the Structured Data section checks JSON-LD with the web-checks rules (`@casoon/structured-data-wasm`): per block types, missing required and recommended properties, vocabulary issues, repeated types and retired rich results. The WebAssembly loads lazily in the overlay only.
 
 - **Pages:** the project site uses the current shared theme (0.27.0).

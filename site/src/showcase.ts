@@ -35,16 +35,21 @@ interface Check {
   state: 'pass' | 'issue' | 'advice' | 'info';
   detail: string;
 }
-interface Issue {
-  type: string;
+interface Finding {
+  ruleId: string;
+  outcome: string;
+  severity: string;
   element: string;
   message: string;
-  wcagLevel: string;
 }
 
 const bundle = JSON.parse(file('examples/output/bundle.json')) as { entry: string; chunks: Chunk[] };
 const pageChecks = JSON.parse(file('examples/output/page-checks.json')) as { checks: Check[] };
-const heuristic = JSON.parse(file('examples/output/a11y-heuristic.json')) as { issues: Issue[] };
+const a11yScan = JSON.parse(file('examples/output/a11y-scan.json')) as {
+  findings: Finding[];
+  untested: number;
+  rulesNotRun: number;
+};
 
 export const kB = (bytes: number) => `${(bytes / 1000).toFixed(1)} kB`;
 
@@ -105,7 +110,7 @@ export const examples: ShowcaseExample[] = [
     slug: 'client-chunks',
     title: 'Client chunks',
     description:
-      'JavaScript from the demo build, all served from the site’s own origin. The entry script and its static import load with every tracked page. web-vitals (or its attribution build), Long Tasks, the debug overlay, the console tools, the accessibility heuristic and the SEO inspection are dynamic imports, fetched only when the matching option is enabled.',
+      'JavaScript from the demo build, all served from the site’s own origin. The entry script and its static import load with every tracked page. web-vitals (or its attribution build), Long Tasks, the debug overlay, the console tools, the accessibility scan (with its WebAssembly) and the SEO inspection are dynamic imports, fetched only when the matching option is enabled.',
     file: 'examples/output/bundle.json',
     tags: ['bundle', 'gzip', 'web-vitals'],
     input: { code: 'pnpm install\nnode examples/capture.mjs', lang: 'shell' },
@@ -141,19 +146,23 @@ export const examples: ShowcaseExample[] = [
     },
   },
   {
-    slug: 'accessibility-heuristic',
-    title: 'Accessibility heuristic',
+    slug: 'accessibility-scan',
+    title: 'Accessibility scan',
     description:
-      'The development overlay’s heuristic (checkAccessibility) on the same page. Unlike the page checks it reports the skipped heading level and the empty button; it does not look at metadata.',
-    file: 'examples/output/a11y-heuristic.json',
+      'The development overlay’s accessibility scan (checkAccessibility) on the same page, with the barrierlab rules. Unlike the page checks it reports the skipped heading level and the empty button; it does not look at metadata. Rules that need rendering did not run and are not counted as passed.',
+    file: 'examples/output/a11y-scan.json',
     tags: ['checkAccessibility', 'debug', 'WCAG'],
     input: { code: file('examples/pages/sample.html'), lang: 'html' },
     output: {
       kind: 'panel',
       html: table(
-        'Heuristic findings for examples/pages/sample.html',
-        ['Element', 'Finding', 'Reference'],
-        heuristic.issues.map((issue) => [issue.element, issue.message, issue.wcagLevel]),
+        'Scan findings for examples/pages/sample.html',
+        ['Element', 'Finding', 'Rule'],
+        a11yScan.findings.map((finding) => [
+          finding.element,
+          finding.message,
+          `${finding.ruleId} (${finding.outcome}, ${finding.severity})`,
+        ]),
       ),
     },
   },

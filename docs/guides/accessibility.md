@@ -1,14 +1,14 @@
 ---
 title: Accessibility checks
-description: Two small, browser-side checks – the overlay heuristic and the dashboard page checks – and what they don't cover.
+description: Two browser-side checks – the overlay scan and the dashboard page checks – and what they don't cover.
 order: 3
 ---
 
 The package has two independent checks. Both run in the browser against the rendered page. Neither is a WCAG audit or a conformance claim.
 
-## Overlay heuristic
+## Overlay scan
 
-With `debug`, `checkAccessibility` defaults to `true` and the overlay lists likely issues. `highlightAccessibility` outlines the affected elements on the page.
+With `debug`, `checkAccessibility` defaults to `true` and the overlay's Accessibility tab lists findings of the [barrierlab](https://github.com/casoon/barrierlab) rule engine (`@casoon/a11y-browser` with `@casoon/a11y-wasm`), the same rules LiveAudit and the build checks use. `highlightAccessibility` outlines the affected elements on the page.
 
 ```astro
 <WebVitals
@@ -18,19 +18,25 @@ With `debug`, `checkAccessibility` defaults to `true` and the overlay lists like
 />
 ```
 
-| Check | Reported as | Reference |
-| --- | --- | --- |
-| `img` without `alt` attribute | Image missing alt attribute | 1.1.1 |
-| `button` without text and without `aria-label` | Button has no accessible text | 4.1.2 |
-| `input`, `select`, `textarea` without `label[for]` or `aria-label` | Form control missing label | 1.3.1 |
-| Heading level skipped, e.g. `h1` → `h3` | Heading level skipped | 1.3.1 |
-| `a[href]` without text and without `aria-label` | Link has no accessible text | 2.4.4 |
+Each finding shows the rule, its outcome, the severity, the WCAG criteria and the element:
 
-The [heuristic example](../../../showcase/accessibility-heuristic/) shows its findings on a sample page.
+| Outcome | Meaning |
+| --- | --- |
+| Fail | The rule found a definite problem, e.g. `images/alt-missing`, `forms/label-missing`, `buttons/name-missing`. |
+| Review | The rule cannot decide alone; a person has to look, e.g. `headings/skip-level`. |
+| Untested | Needs a manual check, e.g. keyboard traps or the meaning of alt texts. It is never counted as a pass. |
 
-Limits: it does not evaluate keyboard flows, focus, contrast, `aria-labelledby`, or names derived from surrounding markup. A control wrapped in a `<label>` without `for`, or a link whose only content is an image with `alt` text, is reported even though it has an accessible name.
+The tab badge counts Fail and Review. A **Not run** section lists every rule that did not run, with the reason, so a missing result is never read as a pass.
 
-Keep `checkAccessibility` tied to development. In a production build it would load the overlay for visitors.
+The scan is the basic structural one. The rendering pass (computed styles, geometry, stylesheets) and the probes that touch the page (focus, paste, text spacing, media) are off: the rendering pass costs a multiple of the structural scan, and the probes change the page for a moment. The rules that depend on them, such as contrast, focus visibility and target size, are listed under Not run. Same-origin iframes are scanned; frames that cannot be inspected are noted there.
+
+The engine and its WebAssembly (about 500 kB, 208 kB gzip) load on first use of the Accessibility tab, or at page load when `highlightAccessibility` is on, and only in the overlay. Production pages load neither. If loading fails, the tab says so and the page is not checked.
+
+Highlighting adds a class to the affected elements. The scan itself runs with the highlights removed and applies them afterwards, so the engine reads an unchanged page. The overlay, the console dock and the Astro dev toolbar are not scanned.
+
+The [scan example](../../../showcase/accessibility-scan/) shows its findings on a sample page.
+
+Keep `checkAccessibility` tied to development. In a production build it would load the overlay and the engine for visitors.
 
 ## Dashboard page checks
 
@@ -56,4 +62,4 @@ See the [page checks example](../../../showcase/page-checks/).
 
 ## Use a real audit as well
 
-Validate important pages with manual testing – keyboard, screen reader, zoom – and a dedicated tool such as axe. The two checks here catch a few common slips early; they don't replace either.
+Validate important pages with manual testing – keyboard, screen reader, zoom – and a dedicated tool such as axe. The two checks here catch common slips early; they don't replace either.

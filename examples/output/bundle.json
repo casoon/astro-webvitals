@@ -1,17 +1,17 @@
 {
-  "entry": "WebVitals.astro_astro_type_script_index_0_lang.BAGxc8fz.js",
+  "entry": "WebVitals.astro_astro_type_script_index_0_lang.CPtlJDjx.js",
   "chunks": [
     {
-      "file": "dashboard.astro_astro_type_script_index_0_lang.WnZ1-yAq.js",
+      "file": "dashboard.astro_astro_type_script_index_0_lang.DvDUIiHK.js",
       "loading": "dashboard",
-      "bytes": 5003,
-      "gzip": 1855
+      "bytes": 5555,
+      "gzip": 2054
     },
     {
-      "file": "accessibility.DJxUOT13.js",
+      "file": "accessibility.kG0eDInc.js",
       "loading": "dynamic",
-      "bytes": 50694,
-      "gzip": 11996
+      "bytes": 52385,
+      "gzip": 13090
     },
     {
       "file": "web-vitals.attribution.CGcOm5tp.js",
@@ -26,34 +26,64 @@
       "gzip": 3209
     },
     {
-      "file": "console-dock.BMHMxad7.js",
+      "file": "console-dock.CLg7KYTw.js",
       "loading": "dynamic",
       "bytes": 5888,
-      "gzip": 1956
+      "gzip": 1951
     },
     {
-      "file": "console-capture.KckgFOy8.js",
+      "file": "console-capture.CQUSriwa.js",
       "loading": "dynamic",
       "bytes": 908,
-      "gzip": 524
+      "gzip": 520
     },
     {
-      "file": "long-tasks.C8FHGpBY.js",
+      "file": "long-tasks.B_jPFuLS.js",
       "loading": "dynamic",
       "bytes": 415,
       "gzip": 306
     },
     {
-      "file": "responsive.SzAzvztz.js",
+      "file": "responsive.DMvXJCXg.js",
       "loading": "dynamic",
       "bytes": 337,
-      "gzip": 264
+      "gzip": 263
     },
     {
-      "file": "WebVitals.astro_astro_type_script_index_0_lang.BAGxc8fz.js",
+      "file": "scan.BAhWRHOj.js",
+      "loading": "other",
+      "bytes": 18969,
+      "gzip": 7318
+    },
+    {
+      "file": "a11y_wasm.dMC5NfEr.js",
+      "loading": "other",
+      "bytes": 9100,
+      "gzip": 2802
+    },
+    {
+      "file": "structured_data_wasm.DCTMjYPM.js",
+      "loading": "other",
+      "bytes": 6246,
+      "gzip": 2265
+    },
+    {
+      "file": "structured_data_wasm_bg.D9wUu6eE.js",
+      "loading": "other",
+      "bytes": 75,
+      "gzip": 93
+    },
+    {
+      "file": "a11y_wasm_bg.DqcN0U_1.js",
+      "loading": "other",
+      "bytes": 64,
+      "gzip": 82
+    },
+    {
+      "file": "WebVitals.astro_astro_type_script_index_0_lang.CPtlJDjx.js",
       "loading": "static",
-      "bytes": 14490,
-      "gzip": 5449
+      "bytes": 14615,
+      "gzip": 5489
     },
     {
       "file": "sitemap-pass.BEEaOlgm.js",

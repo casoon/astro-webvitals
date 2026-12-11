@@ -57,6 +57,14 @@ describe("client entry graph", () => {
 		expect(lazyModules.filter((file) => entryGraph.has(file))).toEqual([]);
 	});
 
+	it("does not statically import the accessibility engine or its WASM", () => {
+		for (const file of staticClosure("index.ts")) {
+			const source = readFileSync(join(clientDir, file), "utf8");
+			expect(source).not.toMatch(/^import\s[^;]*?from\s+"@casoon\/a11y-/ms);
+			expect(source).not.toMatch(/^import\s+"@casoon\/a11y-/m);
+		}
+	});
+
 	it("loads the optional debug features with dynamic import()", () => {
 		const source = readFileSync(join(clientDir, "index.ts"), "utf8");
 		const dynamic = [...source.matchAll(/import\(\s*"\.\/([^"]+)"\s*\)/g)].map(

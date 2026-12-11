@@ -12,12 +12,34 @@ export interface ConsoleEntry {
 	timestamp: string;
 }
 
-export interface WcagIssue {
-	type: string;
+/** One finding of the barrierlab rule engine. UNTESTED is never a pass. */
+export interface A11yFinding {
+	ruleId: string;
+	outcome: "fail" | "review" | "untested";
+	severity: "low" | "medium" | "high" | "critical";
+	message: string;
+	/** Short element label, e.g. `<img src="a.png">`. */
 	element: string;
 	elementRef: Element | null;
-	message: string;
-	wcagLevel: string;
+	wcag: string[];
+	helpUrl?: string;
+}
+
+/** A rule that did not run, with the reason; never counted as passed. */
+export interface A11yNotRun {
+	ruleId: string;
+	reason: string;
+}
+
+export interface A11yState {
+	/** idle: not scanned yet; failed: engine could not be loaded or run. */
+	status: "idle" | "loading" | "done" | "failed";
+	findings: A11yFinding[];
+	notRun: A11yNotRun[];
+	/** Same-origin frames scanned / frames that could not be inspected. */
+	untestedScopes: number;
+	rulesRun: number;
+	error?: string;
 }
 
 export interface MetricEntry {
@@ -118,7 +140,7 @@ export interface WebVitalsState {
 	/** Identifies this full page load in navigation timing metric ids. */
 	pageLoadId: string;
 	vitals: Record<string, number>;
-	wcagIssues: WcagIssue[];
+	a11y: A11yState;
 	metricsBuffer: MetricEntry[];
 	debugContainer: HTMLElement | null;
 	batchTimer: ReturnType<typeof setTimeout> | null;
@@ -150,7 +172,13 @@ export const state: WebVitalsState = {
 	documentUrl: typeof window !== "undefined" ? window.location.href : "",
 	pageLoadId: "",
 	vitals: {},
-	wcagIssues: [],
+	a11y: {
+		status: "idle",
+		findings: [],
+		notRun: [],
+		untestedScopes: 0,
+		rulesRun: 0,
+	},
 	metricsBuffer: [],
 	debugContainer: null,
 	batchTimer: null,

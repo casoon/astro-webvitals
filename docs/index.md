@@ -14,7 +14,7 @@ description: Measure Web Vitals on real visits to an Astro site, report them to 
 
 - [Reporting to an endpoint](guides/endpoint/) – payload, batching and delivery.
 - [Privacy](guides/privacy/) – what is collected, where it goes, and the collection gates.
-- [Accessibility checks](guides/accessibility/) – the overlay heuristic and the dashboard page checks.
+- [Accessibility checks](guides/accessibility/) – the overlay scan and the dashboard page checks.
 - [Local dashboard](guides/dashboard/) – browser-local history, sitemap pass and page checks.
 - [Diagnostics](guides/diagnostics/) – attribution, Long Tasks and reliable delivery.
 - [Examples](guides/examples/) – common configurations.
@@ -24,4 +24,4 @@ description: Measure Web Vitals on real visits to an Astro site, report them to 
 - [Options](reference/options/) – every component prop and integration option.
 - [API](reference/api/) – exports, types and the browser event.
 
-The debug overlay is a development aid. Its accessibility checks are intentionally small heuristics and are not a WCAG conformance audit.
+The debug overlay is a development aid. Its accessibility scan runs a structural subset of the barrierlab rules and is not a WCAG conformance audit.

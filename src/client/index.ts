@@ -198,7 +198,7 @@ function loadDebugFeaturesIfEnabled(): void {
 	void initDebugFeatures();
 }
 
-// The overlay, console tools, accessibility heuristic and SEO inspection are
+// The overlay, console tools, accessibility scan and SEO inspection are
 // loaded only here. Modules imported statically by this entry must not import
 // them (tests/entry-graph.test.ts guards this), or they end up in every page's
 // entry chunk again.
@@ -208,7 +208,7 @@ async function initDebugFeatures(): Promise<void> {
 		{ initConsoleCapture },
 		{ refreshSEO },
 		{ initConsoleDock },
-		{ initDebugOverlay, preserveContentScroll, updateDebugOverlay },
+		{ initDebugOverlay, updateDebugOverlay },
 		{ initResponsive },
 	] = await Promise.all([
 		import("./accessibility"),
@@ -227,9 +227,12 @@ async function initDebugFeatures(): Promise<void> {
 	initConsoleDock();
 	window.addEventListener("webvitals:metric", updateDebugOverlay);
 
+	// The engine loads on first use of the accessibility tab (or at once when
+	// highlights are on), not for every debug page view.
 	const runAccessibility = () => {
-		if (config.checkAccessibility && state.active)
-			preserveContentScroll(checkWCAG);
+		if (!config.checkAccessibility || !state.active) return;
+		if (state.activeTab === "accessibility" || state.highlightEnabled)
+			void checkWCAG();
 	};
 	const runSEO = () => {
 		if (config.debug && state.active) refreshSEO();
@@ -255,7 +258,7 @@ async function initDebugFeatures(): Promise<void> {
 		attachTools();
 		updateDebugOverlay();
 		if (phase === "navigation") {
-			state.wcagIssues.length = 0;
+			state.a11y = { ...state.a11y, status: "idle", findings: [], notRun: [] };
 			setTimeout(runAccessibility, 300);
 			setTimeout(runSEO, 300);
 		}

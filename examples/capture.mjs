@@ -4,7 +4,7 @@
 //
 // 1. Builds examples/demo/ with Astro and records what <WebVitals> and webVitalsDashboard()
 //    add to the static output: the injected scripts, the routes and the client chunks.
-// 2. Runs the page checks and the accessibility heuristic from src/client/ in jsdom against
+// 2. Runs the page checks and the accessibility scan from src/client/ in jsdom against
 //    examples/pages/sample.html.
 //
 // No metric values are captured: Web Vitals are field measurements and differ per visit.
@@ -139,18 +139,36 @@ try {
 	const { url, metadata, checks } = inspectCurrentPage();
 	write("page-checks.json", json({ source: sampleFile, url, metadata, checks }));
 
-	const { config } = await vite.ssrLoadModule("/src/client/config.ts");
+	// The overlay's accessibility scan (barrierlab rules), basic structural pass only.
 	const { state } = await vite.ssrLoadModule("/src/client/state.ts");
-	const { checkWCAG } = await vite.ssrLoadModule("/src/client/accessibility.ts");
-	config.checkAccessibility = true;
-	checkWCAG();
-	const issues = state.wcagIssues.map(({ type, element, message, wcagLevel }) => ({
-		type,
-		element,
-		message,
-		wcagLevel,
-	}));
-	write("a11y-heuristic.json", json({ source: sampleFile, issues }));
+	const { summarizeScan } = await vite.ssrLoadModule("/src/client/accessibility.ts");
+	const { default: initA11y } = await import("@casoon/a11y-wasm");
+	const { scan } = await import("@casoon/a11y-browser/scan");
+	await initA11y({
+		module_or_path: readFileSync(
+			join(root, "node_modules/@casoon/a11y-wasm/pkg/a11y_wasm_bg.wasm"),
+		),
+	});
+	const summary = summarizeScan(scan(document.documentElement));
+	state.a11y = { status: "done", ...summary };
+	const findings = summary.findings
+		.filter((finding) => finding.outcome !== "untested")
+		.map(({ ruleId, outcome, severity, element, message }) => ({
+			ruleId,
+			outcome,
+			severity,
+			element,
+			message,
+		}));
+	write(
+		"a11y-scan.json",
+		json({
+			source: sampleFile,
+			findings,
+			untested: summary.findings.length - findings.length,
+			rulesNotRun: summary.notRun.length,
+		}),
+	);
 } finally {
 	await vite.close();
 }

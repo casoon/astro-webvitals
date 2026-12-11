@@ -52,7 +52,7 @@ Without `endpoint`, nothing is sent. Web Vitals are still dispatched as a browse
 <WebVitals debug={import.meta.env.DEV} />
 ```
 
-The overlay shows the current metrics, an SEO inspection and a small [accessibility heuristic](../../guides/accessibility/). `import.meta.env.DEV` keeps it out of production builds.
+The overlay shows the current metrics, an SEO inspection (including JSON-LD checked with the [web-checks](https://github.com/casoon/barrierlab) rules: missing required and recommended properties, vocabulary issues, duplicate types and retired rich results) and a small [accessibility heuristic](../../guides/accessibility/). `import.meta.env.DEV` keeps it out of production builds.
 
 ## 4. Optional: the local dashboard
 

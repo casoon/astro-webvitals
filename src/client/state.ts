@@ -60,9 +60,16 @@ export interface SeoHeading {
 export interface SeoLdResult {
 	index: number;
 	raw: string;
-	parsed: any;
+	/** Parse error; the block is otherwise assessed by web-checks. */
 	error: string | null;
-	warnings: string[];
+	/** Schema types of the block's nodes. */
+	types: string[];
+	/** Missing required properties, vocabulary and structure problems. */
+	issues: string[];
+	/** Missing recommended properties. */
+	hints: string[];
+	/** Features Google no longer shows a rich result for. */
+	info: string[];
 }
 
 export interface SeoInfo {
@@ -78,6 +85,10 @@ export interface SeoInfo {
 	emptyHeadings: SeoHeading[];
 	headings: SeoHeading[];
 	ldResults: SeoLdResult[];
+	/** Types that appear in more than one JSON-LD block. */
+	ldDuplicates: string[];
+	/** Set when the web-checks rules are not available (loading or failed). */
+	ldNote: string;
 	og: {
 		title: string;
 		description: string;

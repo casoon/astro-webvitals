@@ -9,6 +9,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Changed
 
+- **Debug overlay:** the Structured Data section checks JSON-LD with the web-checks rules (`@casoon/structured-data-wasm`): per block types, missing required and recommended properties, vocabulary issues, repeated types and retired rich results. The WebAssembly loads lazily in the overlay only.
+
 - **Pages:** the project site uses the current shared theme (0.27.0).
 - **Pages:** the footer links the matching CASOON service page.
 - **Pages:** the live demo notes that CLS only comes from Chrome and Edge and that a page loaded from the cache has no TTFB.

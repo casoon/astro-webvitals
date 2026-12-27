@@ -163,10 +163,14 @@ export function renderMetricRow(key: string): string {
 			TTFB: { icon: "⏳", text: "Measuring...", loading: true },
 		};
 
-		const info = waitingInfo[key] || { icon: "⏳", text: "Pending..." };
+		const unsupported =
+			(browserInfo.supported as Record<string, boolean>)[key] === false;
+		const info = unsupported
+			? { icon: "—", text: "Not supported" }
+			: waitingInfo[key] || { icon: "⏳", text: "Pending..." };
 
 		// For CLS, show 0 as default (no shifts = good)
-		if (key === "CLS") {
+		if (key === "CLS" && !unsupported) {
 			return `
         <div style="
           padding: 10px;
@@ -238,7 +242,7 @@ export function renderMetricRow(key: string): string {
         <div style="display: flex; justify-content: space-between; align-items: center;">
           <div>
             <div style="display: flex; align-items: center; gap: 6px;">
-              <span class="wv-pulse">${info.icon}</span>
+              <span class="${info.loading ? "wv-pulse" : ""}">${info.icon}</span>
               <span style="font-weight: 500; color: #9CA3AF;">${key}</span>
             </div>
             <div style="font-size: 9px; color: #6B7280; margin-top: 2px;">${metricInfo.hint}</div>
@@ -292,7 +296,7 @@ export function getVitalsContent(): string {
 	// Core Web Vitals (the 3 main ones)
 	const coreMetrics = ["LCP", "CLS", "INP"];
 	// Additional metrics
-	const additionalMetrics = ["FCP", "TTFB", "INP"];
+	const additionalMetrics = ["FCP", "TTFB"];
 	// Navigation timing metrics
 	const navMetrics = ["DNS", "TCP", "DOM", "LOAD"];
 
@@ -813,21 +817,13 @@ export function preserveContentScroll(fn: () => void): void {
 
 let overlayStyleSheet: CSSStyleSheet | null = null;
 
-export function createDebugOverlay(): void {
-	state.debugContainer = document.createElement("div");
-	state.debugContainer.id = "astro-webvitals-debug";
-	state.debugContainer.setAttribute("role", "status");
-	state.debugContainer.setAttribute(
-		"aria-label",
-		"Web Vitals & Accessibility Monitor",
-	);
-	state.debugContainer.setAttribute("aria-live", "polite");
-
-	// Add global styles for animations. A constructed stylesheet, not a <style>
-	// element: CSP style-src does not apply to it, so no 'unsafe-inline' needed.
-	if (!overlayStyleSheet) {
-		overlayStyleSheet = new CSSStyleSheet();
-		overlayStyleSheet.replaceSync(`
+/** Styles of the overlay and of the highlights, which also work without it. */
+function addOverlayStyles(): void {
+	// A constructed stylesheet, not a <style> element: CSP style-src does not
+	// apply to it, so no 'unsafe-inline' needed.
+	if (overlayStyleSheet) return;
+	overlayStyleSheet = new CSSStyleSheet();
+	overlayStyleSheet.replaceSync(`
       @keyframes wv-pulse {
         0%, 100% { opacity: 1; }
         50% { opacity: 0.5; }
@@ -867,11 +863,21 @@ export function createDebugOverlay(): void {
         background: rgba(96, 165, 250, 0.8);
       }
     `);
-		document.adoptedStyleSheets = [
-			...document.adoptedStyleSheets,
-			overlayStyleSheet,
-		];
-	}
+	document.adoptedStyleSheets = [
+		...document.adoptedStyleSheets,
+		overlayStyleSheet,
+	];
+}
+
+export function createDebugOverlay(): void {
+	state.debugContainer = document.createElement("div");
+	state.debugContainer.id = "astro-webvitals-debug";
+	state.debugContainer.setAttribute("role", "status");
+	state.debugContainer.setAttribute(
+		"aria-label",
+		"Web Vitals & Accessibility Monitor",
+	);
+	state.debugContainer.setAttribute("aria-live", "polite");
 
 	const w = window as any;
 	bindActions(state.debugContainer, {
@@ -1251,6 +1257,7 @@ export function initDebugOverlay(): void {
 		updateDebugOverlay();
 	};
 
+	addOverlayStyles();
 	if (config.debug) {
 		createDebugOverlay();
 	}

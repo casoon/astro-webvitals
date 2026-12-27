@@ -5,7 +5,9 @@ import {
 	DASHBOARD_STORAGE_KEY,
 	readDashboardMetrics,
 } from "../src/client/dashboard-storage";
+import { publishMetric } from "../src/client/metrics/vitals";
 import {
+	clearFailedReports,
 	FAILED_REPORTS_KEY,
 	flushMetrics,
 	type ReportPayload,
@@ -222,6 +224,40 @@ describe("metric reporting", () => {
 		await vi.waitFor(() => expect(fetchMock).toHaveBeenCalledTimes(3));
 		await Promise.resolve();
 		expect(queuedReports()).toEqual([]);
+	});
+
+	it("does not queue a report that fails after consent was withdrawn", async () => {
+		config.retryFailedMetrics = true;
+		let fail: (error: Error) => void = () => {};
+		fetchMock.mockReturnValueOnce(
+			new Promise((_, reject) => {
+				fail = reject;
+			}),
+		);
+		recordMetric({ name: "INP", value: 220, delta: 220, id: "v6-11" });
+		flushMetrics();
+
+		// Withdrawn and granted again while the request is still running.
+		clearFailedReports();
+		fail(new Error("offline"));
+		await new Promise((resolve) => setTimeout(resolve));
+
+		expect(queuedReports()).toEqual([]);
+	});
+
+	it("dispatches no metric event while collection is paused", () => {
+		const listener = vi.fn();
+		window.addEventListener("webvitals:metric", listener);
+		const metric = { name: "CLS", value: 0.1, delta: 0.1, id: "v6-12" };
+
+		state.active = false;
+		publishMetric(metric);
+		expect(listener).not.toHaveBeenCalled();
+
+		state.active = true;
+		publishMetric(metric);
+		expect(listener).toHaveBeenCalledOnce();
+		window.removeEventListener("webvitals:metric", listener);
 	});
 
 	it("does not store failed reports unless retry is enabled", async () => {

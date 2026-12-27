@@ -56,7 +56,7 @@ export function createConsoleDock(): void {
     <div style="display: flex; align-items: center; gap: 8px; color: #9CA3AF;">
       <span>🪵</span>
       <span style="color: #E5E7EB; font-weight: 600;">Browser Console</span>
-      <span style="font-size: 11px;">${state.consoleErrors.length} Logs</span>
+      <span data-webvitals-log-count style="font-size: 11px;">${state.consoleErrors.length} Logs</span>
     </div>
     <div style="display: flex; align-items: center; gap: 6px;">
       <button
@@ -131,11 +131,15 @@ export function updateConsoleDock(): void {
 		log: "#9CA3AF",
 	};
 
-	const counter = state.consoleDockEl.querySelector('span[style*="Logs"]');
-	if (counter) counter.innerHTML = `${state.consoleErrors.length} Logs`;
+	const counter = state.consoleDockEl.querySelector(
+		"[data-webvitals-log-count]",
+	);
+	if (counter) counter.textContent = `${state.consoleErrors.length} Logs`;
 
+	// Copy buttons address the full list, of which only the end is shown.
+	const firstShown = Math.max(0, state.consoleErrors.length - 150);
 	state.consoleDockLogEl.innerHTML = state.consoleErrors
-		.slice(-150)
+		.slice(firstShown)
 		.map(
 			(log, index) => `
     <div style="
@@ -148,7 +152,7 @@ export function updateConsoleDock(): void {
       <div style="display: flex; justify-content: space-between; margin-bottom: 4px; font-size: 10px; color: #9CA3AF;">
         <span style="color: ${typeColors[log.type] || "#9CA3AF"};">${(log.type || "log").toUpperCase()}</span>
         <span>${new Date(log.timestamp).toLocaleTimeString()}</span>
-        <button data-webvitals-action="copyConsoleLine" data-webvitals-arg="${index}" style="background: transparent; border: 1px solid #4B5563; color: #9CA3AF; padding: 2px 6px; border-radius: 4px; font-size: 9px; cursor: pointer;" title="Copy this line">Copy</button>
+        <button data-webvitals-action="copyConsoleLine" data-webvitals-arg="${firstShown + index}" style="background: transparent; border: 1px solid #4B5563; color: #9CA3AF; padding: 2px 6px; border-radius: 4px; font-size: 9px; cursor: pointer;" title="Copy this line">Copy</button>
       </div>
       <pre style="margin: 0; color: #E5E7EB; white-space: pre-wrap; word-break: break-word; font-family: 'SF Mono', Monaco, 'Courier New', monospace;">${escapeHTML(log.message)}</pre>
     </div>

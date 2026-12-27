@@ -49,6 +49,6 @@ Rendering it more than once is harmless: the client initializes only once per pa
 
 Two script tags: a non-executable `<script type="application/json">` with the resolved configuration, and a module script that Astro bundles and serves from your own origin, `web-vitals` included.
 
-It works with Astro `security.csp` and other hash-based Content Security Policies without `'unsafe-inline'`: the only executable script is the bundled module, so allowing your own origin as a script source is enough.
+It works with Astro `security.csp` and other hash-based Content Security Policies without `'unsafe-inline'`: the only executable script is the bundled module, so allowing your own origin as a script source is enough. The debug overlay's accessibility scan and JSON-LD checks run as WebAssembly and additionally need `'wasm-unsafe-eval'` in `script-src`; without it they report that they could not be loaded.
 
 Next: [Quickstart](../quickstart/).

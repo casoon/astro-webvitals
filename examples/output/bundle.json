@@ -1,17 +1,17 @@
 {
-  "entry": "WebVitals.astro_astro_type_script_index_0_lang.CPtlJDjx.js",
+  "entry": "WebVitals.astro_astro_type_script_index_0_lang.07Qkeflr.js",
   "chunks": [
     {
-      "file": "dashboard.astro_astro_type_script_index_0_lang.DvDUIiHK.js",
+      "file": "dashboard.astro_astro_type_script_index_0_lang.BiVJCXbI.js",
       "loading": "dashboard",
-      "bytes": 5555,
-      "gzip": 2054
+      "bytes": 5845,
+      "gzip": 2171
     },
     {
-      "file": "accessibility.kG0eDInc.js",
+      "file": "accessibility.CCrBrr7g.js",
       "loading": "dynamic",
-      "bytes": 52385,
-      "gzip": 13090
+      "bytes": 52476,
+      "gzip": 13140
     },
     {
       "file": "web-vitals.attribution.CGcOm5tp.js",
@@ -26,28 +26,28 @@
       "gzip": 3209
     },
     {
-      "file": "console-dock.CLg7KYTw.js",
+      "file": "console-dock.CxLOnlEY.js",
       "loading": "dynamic",
-      "bytes": 5888,
-      "gzip": 1951
+      "bytes": 5966,
+      "gzip": 1972
     },
     {
-      "file": "console-capture.CQUSriwa.js",
+      "file": "console-capture.CNHti9db.js",
       "loading": "dynamic",
-      "bytes": 908,
-      "gzip": 520
+      "bytes": 1187,
+      "gzip": 646
     },
     {
-      "file": "long-tasks.B_jPFuLS.js",
+      "file": "long-tasks.CorXHDV3.js",
       "loading": "dynamic",
       "bytes": 415,
-      "gzip": 306
+      "gzip": 305
     },
     {
-      "file": "responsive.DMvXJCXg.js",
+      "file": "responsive.BvpVJApd.js",
       "loading": "dynamic",
       "bytes": 337,
-      "gzip": 263
+      "gzip": 261
     },
     {
       "file": "scan.BAhWRHOj.js",
@@ -80,10 +80,10 @@
       "gzip": 82
     },
     {
-      "file": "WebVitals.astro_astro_type_script_index_0_lang.CPtlJDjx.js",
+      "file": "WebVitals.astro_astro_type_script_index_0_lang.07Qkeflr.js",
       "loading": "static",
-      "bytes": 14615,
-      "gzip": 5489
+      "bytes": 15105,
+      "gzip": 5683
     },
     {
       "file": "sitemap-pass.BEEaOlgm.js",

@@ -56,7 +56,7 @@ setWebVitalsConsent(true); // false stops collection and deletes queued reports
 - [Local dashboard](https://casoon.github.io/astro-webvitals/docs/guides/dashboard/) and [debug overlay](https://casoon.github.io/astro-webvitals/docs/guides/accessibility/) – for development and QA
 - [All options](https://casoon.github.io/astro-webvitals/docs/reference/options/)
 
-Works with Astro `security.csp` without `'unsafe-inline'`. All props are serialized into the page: never put secrets in `headers`.
+Works with Astro `security.csp` without `'unsafe-inline'`; only the debug overlay's WebAssembly checks need `'wasm-unsafe-eval'`. All props are serialized into the page: never put secrets in `headers`.
 
 ## Development
 

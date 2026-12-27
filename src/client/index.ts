@@ -106,7 +106,8 @@ function start(): void {
 	measureDNS();
 	measureTCP();
 	measureDOM();
-	afterLoad(measureLOAD);
+	// loadEventEnd is set only after all load handlers have returned.
+	afterLoad(() => setTimeout(measureLOAD));
 
 	void measureWebVitals();
 	if (config.trackLongTasks) {
@@ -269,7 +270,7 @@ async function initDebugFeatures(): Promise<void> {
 			if (!state.active) return;
 			if (state.isExpanded && state.activeTab === "accessibility")
 				runAccessibility();
-			if (state.activeTab === "seo") runSEO();
+			if (state.isExpanded && state.activeTab === "seo") runSEO();
 		}, 5000);
 	}
 }

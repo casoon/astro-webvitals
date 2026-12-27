@@ -210,14 +210,14 @@ export function analyzeSEO(): SeoInfo {
 	const images = Array.from(doc.querySelectorAll("img")).map((img, idx) => ({
 		idx,
 		src: img.getAttribute("src") || "",
-		alt: img.getAttribute("alt") || "",
+		alt: img.getAttribute("alt"),
 		width: img.getAttribute("width"),
 		height: img.getAttribute("height"),
 		naturalWidth: img.naturalWidth,
 		naturalHeight: img.naturalHeight,
 	}));
 
-	const missingAlt = images.filter((i) => !i.alt?.trim());
+	const missingAlt = images.filter((i) => i.alt === null);
 	const missingDimensions = images.filter((i) => !i.width && !i.height);
 	const heroMissingDimensions = !!(
 		images[0] &&

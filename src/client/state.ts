@@ -66,7 +66,8 @@ export interface MetricAttribution {
 export interface SeoImage {
 	idx: number;
 	src: string;
-	alt: string;
+	/** null without the attribute; an empty alt marks a decorative image. */
+	alt: string | null;
 	width: string | null;
 	height: string | null;
 	naturalWidth: number;

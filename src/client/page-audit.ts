@@ -3,6 +3,7 @@ import {
 	persistDashboardPageAudit,
 	type StoredPageAudit,
 } from "./dashboard-storage";
+import { reportUrl } from "./reporting";
 
 function metaContent(selector: string): string {
 	return (
@@ -30,13 +31,28 @@ function check(
 
 const MAIN_SELECTOR = "main, [role='main']";
 
+/** Target of a same-page link; like browsers, tries the raw fragment first. */
+function fragmentTarget(link: HTMLAnchorElement): Element | null {
+	const fragment = link.getAttribute("href")?.slice(1);
+	if (!fragment) return null;
+	const target = document.getElementById(fragment);
+	if (target) return target;
+	try {
+		return document.getElementById(decodeURIComponent(fragment));
+	} catch {
+		// Not valid percent-encoding, e.g. `#100%`.
+		return null;
+	}
+}
+
 /**
- * A skip link is any same-page link whose target is, contains or sits inside
- * the main landmark — `#main`, `#content` or any other id. Without a main
- * landmark there is nothing to verify it against.
+ * A skip link is any same-page link before the main landmark whose target is,
+ * contains or sits inside it — `#main`, `#content` or any other id. Without a
+ * main landmark there is nothing to verify it against.
  */
 function skipLinkCheck(): PageAuditCheck {
-	if (!document.querySelector(MAIN_SELECTOR)) {
+	const main = document.querySelector(MAIN_SELECTOR);
+	if (!main) {
 		return {
 			name: "Skip link",
 			state: "info",
@@ -46,8 +62,10 @@ function skipLinkCheck(): PageAuditCheck {
 	const hasSkipLink = Array.from(
 		document.querySelectorAll<HTMLAnchorElement>('a[href^="#"]'),
 	).some((link) => {
-		const id = decodeURIComponent(link.getAttribute("href")?.slice(1) ?? "");
-		const target = id ? document.getElementById(id) : null;
+		const isBeforeMain =
+			main.compareDocumentPosition(link) & main.DOCUMENT_POSITION_PRECEDING;
+		if (!isBeforeMain) return false;
+		const target = fragmentTarget(link);
 		return Boolean(
 			target &&
 				(target.closest(MAIN_SELECTOR) || target.querySelector(MAIN_SELECTOR)),
@@ -71,13 +89,28 @@ function hasAccessibleName(element: Element): boolean {
 	);
 }
 
+/** Input buttons are named by their value or alt, or by the browser's default. */
+function isNamedInputButton(control: Element): boolean {
+	switch (control.getAttribute("type")?.toLowerCase()) {
+		case "submit":
+		case "reset":
+			return true;
+		case "button":
+			return Boolean(control.getAttribute("value")?.trim());
+		case "image":
+			return Boolean(control.getAttribute("alt")?.trim());
+		default:
+			return false;
+	}
+}
+
 function countUnlabelledControls(): number {
 	return Array.from(
 		document.querySelectorAll<
 			HTMLInputElement | HTMLSelectElement | HTMLTextAreaElement
 		>('input:not([type="hidden"]), select, textarea'),
 	).filter((control) => {
-		if (control.labels?.length) return false;
+		if (control.labels?.length || isNamedInputButton(control)) return false;
 		return !control.getAttribute("aria-label")?.trim();
 	}).length;
 }
@@ -185,7 +218,8 @@ export function inspectCurrentPage(): StoredPageAudit {
 	];
 
 	return {
-		url: window.location.href,
+		// Same form as the metrics' URL; the dashboard joins both by it.
+		url: reportUrl(window.location.href),
 		timestamp: Date.now(),
 		metadata: { title, description, canonical, lang, robots },
 		checks,

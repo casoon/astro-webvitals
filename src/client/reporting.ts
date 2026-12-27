@@ -45,6 +45,8 @@ const MAX_REPORT_AGE = 24 * 60 * 60 * 1000;
 const BASE_RETRY_DELAY = 5000;
 
 let retryTimer: ReturnType<typeof setTimeout> | null = null;
+/** Raised when the queue is cleared, so requests still running can't refill it. */
+let queueGeneration = 0;
 
 export function createId(): string {
 	if (typeof crypto !== "undefined" && typeof crypto.randomUUID === "function")
@@ -141,6 +143,7 @@ function deliver(report: QueuedReport, unloading: boolean): void {
 	const endpoint = config.endpoint;
 	if (!endpoint) return;
 	const body = JSON.stringify(report.payload);
+	const generation = queueGeneration;
 	const hasCustomHeaders = Object.keys(config.headers).length > 0;
 
 	if (
@@ -165,7 +168,7 @@ function deliver(report: QueuedReport, unloading: boolean): void {
 		keepalive: true,
 	}).then(
 		(response) => {
-			if (response.ok) return;
+			if (response.ok || generation !== queueGeneration) return;
 			if (isRetryableStatus(response.status))
 				reportFailed(report, `HTTP ${response.status}`);
 			else
@@ -173,7 +176,9 @@ function deliver(report: QueuedReport, unloading: boolean): void {
 					`Endpoint rejected the report with HTTP ${response.status}; not retried.`,
 				);
 		},
-		(error: unknown) => reportFailed(report, error),
+		(error: unknown) => {
+			if (generation === queueGeneration) reportFailed(report, error);
+		},
 	);
 }
 
@@ -233,6 +238,7 @@ export function retryFailedMetrics(): void {
 
 /** Drops every stored report, e.g. when consent is withdrawn. */
 export function clearFailedReports(): void {
+	queueGeneration++;
 	if (retryTimer) {
 		clearTimeout(retryTimer);
 		retryTimer = null;

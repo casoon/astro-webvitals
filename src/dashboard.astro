@@ -160,6 +160,7 @@ const sitemapPassEnabled =
         readDashboardMetrics,
         readDashboardPageAudits,
       } from "./client/dashboard-storage";
+      import { readSitemapUrls } from "./client/sitemap";
       import { startSitemapPass } from "./client/sitemap-pass";
 
       const content = document.querySelector<HTMLDivElement>("#content")!;
@@ -377,15 +378,8 @@ const sitemapPassEnabled =
         passNote.textContent = "Reading sitemap…";
         try {
           // Respect Astro's `base`, e.g. a site served from /docs/.
-          const response = await fetch(`${import.meta.env.BASE_URL.replace(/\/?$/, "/")}sitemap.xml`, { cache: "no-store" });
-          if (!response.ok) throw new Error(`Sitemap returned ${response.status}`);
-          const xml = await response.text();
-          const urls = [...xml.matchAll(/<loc>([^<]+)<\/loc>/g)]
-            .map((match) => new URL(match[1].trim()))
-            .map((url) =>
-              new URL(`${url.pathname}${url.search}`, window.location.origin).href,
-            )
-            .filter((url) => url !== window.location.href);
+          const sitemap = `${import.meta.env.BASE_URL.replace(/\/?$/, "/")}sitemap.xml`;
+          const urls = (await readSitemapUrls(sitemap)).filter((url) => url !== window.location.href);
           if (!startSitemapPass(urls, window.location.href)) {
             throw new Error("The sitemap contains no pages to measure");
           }

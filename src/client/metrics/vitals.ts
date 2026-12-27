@@ -11,6 +11,8 @@ import { type ReportableMetric, recordMetric, reportUrl } from "../reporting";
 import { type MetricAttribution, state } from "../state";
 
 export function publishMetric(metric: ReportableMetric): void {
+	// Observers keep running after consent is withdrawn; drop what they report.
+	if (!state.active) return;
 	state.vitals[metric.name] = metric.value;
 	recordMetric(metric);
 

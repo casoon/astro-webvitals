@@ -61,7 +61,7 @@ export interface Props {
 
 	/**
 	 * Enable WCAG accessibility checking
-	 * @default true when debug is enabled
+	 * @default true when debug or highlightAccessibility is enabled
 	 */
 	checkAccessibility?: boolean;
 
@@ -163,8 +163,8 @@ const {
 	sampleRate = 1,
 	batchReporting = true,
 	batchInterval = 5000,
-	checkAccessibility = debug,
 	highlightAccessibility = false,
+	checkAccessibility = debug || highlightAccessibility,
 	extendedMetrics = false,
 	smartDetection = false,
 	performanceBudget,

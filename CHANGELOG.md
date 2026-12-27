@@ -17,6 +17,20 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - **Pages:** the live demo notes that CLS only comes from Chrome and Edge and that a page loaded from the cache has no TTFB.
 - **Contributors:** development uses Node 22 (`.nvmrc`, `volta.json`), `CONTRIBUTING.md` is short and points to the documentation, and unused files (`test.html`, `.prettierrc`, `.npmignore`, `.claude`) are gone.
 
+### Fixed
+
+- **Accessibility:** `highlightAccessibility` works on its own; it turns on the scan and outlines the findings without `debug`.
+- **Consent:** after consent is withdrawn, `webvitals:metric` is no longer dispatched, and a report whose request fails later is not queued for retry.
+- **Dashboard:** page checks appear for pages opened with a query string or fragment; they are stored under the same URL as the metrics.
+- **Dashboard:** a link such as `#100%` no longer stops the page checks, submit and other named input buttons count as labelled, and links inside `main` are not taken for a skip link.
+- **Dashboard:** the sitemap pass follows a sitemap index to its pages instead of opening the XML file.
+- **Debug overlay:** logging circular objects, BigInt values or objects with throwing getters no longer throws in the page, and errors show their message and stack instead of `{}`.
+- **Debug overlay:** the console dock counts its logs and copies the line you clicked, also beyond 150 entries.
+- **Debug overlay:** INP is listed once, metrics the browser cannot measure say "Not supported" instead of showing a value, and `alt=""` is not reported as missing.
+- **Debug overlay:** the SEO tab stops its periodic requests while the overlay is collapsed.
+- **Documentation:** the WebAssembly checks in the overlay need `'wasm-unsafe-eval'` under a Content Security Policy.
+- **Reporting:** the `LOAD` timing is reported; it was read before the browser had set it.
+
 ## [0.6.1] - 2026-12-09
 
 ### Changed

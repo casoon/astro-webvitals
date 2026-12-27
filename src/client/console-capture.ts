@@ -8,12 +8,36 @@ import { state } from "./state";
 import { updateConsoleDock } from "./ui/console-dock";
 import { updateDebugOverlay } from "./ui/debug-overlay";
 
+function describeError(error: Error): string {
+	const summary = `${error.name}: ${error.message}`;
+	// Only Chromium repeats name and message at the start of the stack.
+	if (!error.stack) return summary;
+	return error.stack.includes(error.message)
+		? error.stack
+		: `${summary}\n${error.stack}`;
+}
+
+/** Must not throw: it runs inside the page's own console calls. */
+function formatArgument(arg: unknown): string {
+	if (typeof arg !== "object") return String(arg);
+	try {
+		if (arg instanceof Error) return describeError(arg);
+		return JSON.stringify(
+			arg,
+			(_key, value) => {
+				if (typeof value === "bigint") return `${value}n`;
+				return value instanceof Error ? describeError(value) : value;
+			},
+			2,
+		);
+	} catch {
+		// Circular structures and throwing getters.
+		return Object.prototype.toString.call(arg);
+	}
+}
+
 export function pushConsoleEntry(type: string, args: unknown[]): void {
-	const message = args
-		.map((arg) =>
-			typeof arg === "object" ? JSON.stringify(arg, null, 2) : String(arg),
-		)
-		.join(" ");
+	const message = args.map(formatArgument).join(" ");
 
 	state.consoleErrors.push({
 		type,

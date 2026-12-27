@@ -37,7 +37,7 @@ import type { WebVitalsMetric } from '@casoon/astro-webvitals';
 
 ## Browser event
 
-`webvitals:metric` is dispatched on `window` for every Web Vital and `LongTask` entry, with or without an endpoint. Navigation timings (DNS, TCP, DOM, LOAD) are reported to the endpoint only.
+`webvitals:metric` is dispatched on `window` for every Web Vital and `LongTask` entry, with or without an endpoint, while collection is active; after consent is withdrawn it stops. Navigation timings (DNS, TCP, DOM, LOAD) are reported to the endpoint only.
 
 ```ts
 window.addEventListener('webvitals:metric', (event) => {

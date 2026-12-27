@@ -1182,7 +1182,7 @@ export function updateDebugOverlay(): void {
         ">
           <a href="https://github.com/casoon/astro-webvitals"
              target="_blank"
-             rel="noopener noreferrer"
+             rel="noopener"
              style="color: #60A5FA; text-decoration: none; font-size: 10px;">
             @casoon/astro-webvitals
           </a>

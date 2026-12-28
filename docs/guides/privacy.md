@@ -16,9 +16,9 @@ One exception applies to development only: with `debug`, the SEO inspection send
 
 ## What is sent
 
-Each report contains the metrics, a report ID, a session ID, the page URL and a timestamp. The session ID is random for each page load and not stored, unless you pass your own `sessionId`. A `userId` is only included when you pass one. See the [payload](../endpoint/#payload).
+Each report contains the metrics, a report ID, a session ID, the page URL, its Astro route pattern and a timestamp. The session ID is random for each page load and not stored, unless you pass your own `sessionId`. A `userId` is only included when you pass one. See the [payload](../endpoint/#payload).
 
-The page URL is origin and path only: query strings and fragments often carry search terms, tokens or campaign IDs, so they are dropped in the browser. Set `fullUrl` if you need them. The user agent string is only added with `includeUserAgent`.
+The page URL is origin and path only: query strings and fragments often carry search terms, tokens or campaign IDs, so they are dropped in the browser. Set `fullUrl` if you need them. The route pattern (`/blog/[slug]`) contains no values from the URL. The user agent string is only added with `includeUserAgent`.
 
 `attribution` adds CSS selectors and resource URLs to LCP, CLS and INP reports; resource URLs lose their query string as well unless `fullUrl` is set. Review your pages before enabling it: selectors can contain personal data.
 

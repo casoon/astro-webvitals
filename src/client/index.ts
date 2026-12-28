@@ -26,6 +26,7 @@ import {
 	clearFailedReports,
 	createId,
 	flushMetrics,
+	rememberRoute,
 	retryFailedMetrics,
 } from "./reporting";
 import { continueSitemapPass, isSitemapPassActive } from "./sitemap-pass";
@@ -56,6 +57,7 @@ export function initWebVitals(bridgedConfig: BridgedConfig): void {
 	state.consentOverride = window.__WEBVITALS_CONSENT__;
 	state.documentUrl = window.location.href;
 	state.pageLoadId = createId();
+	rememberRoute(state.documentUrl, bridgedConfig.routePattern);
 
 	window.addEventListener(CONSENT_EVENT, (event) => {
 		updateConsent((event as CustomEvent<ConsentEventDetail>).detail.granted);
@@ -167,6 +169,7 @@ export function onNavigation(next: BridgedConfig | undefined): void {
 	if (next) {
 		const { finalSessionId } = config;
 		initConfig({ ...next, sessionId: next.sessionId ?? finalSessionId });
+		rememberRoute(window.location.href, next.routePattern);
 	}
 	if (!mayCollect()) {
 		pause();

@@ -7,6 +7,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+
+- **Reporting:** reports carry the Astro route pattern of the page as `route` (e.g. `/blog/[slug]`), so an endpoint can group metrics per template. Needs Astro 5 or later. Details: [Group by route](https://casoon.github.io/astro-webvitals/docs/guides/endpoint/#group-by-route).
+
 ## [0.7.0] - 2026-12-27
 
 ### Changed

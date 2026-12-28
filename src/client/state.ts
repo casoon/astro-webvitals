@@ -138,6 +138,8 @@ export interface WebVitalsState {
 	consentOverride: boolean | undefined;
 	/** URL of the full page load; metrics without their own URL belong to it. */
 	documentUrl: string;
+	/** Astro route pattern per visited page (origin + path) of this document. */
+	routes: Map<string, string>;
 	/** Identifies this full page load in navigation timing metric ids. */
 	pageLoadId: string;
 	vitals: Record<string, number>;
@@ -171,6 +173,7 @@ export const state: WebVitalsState = {
 	active: false,
 	consentOverride: undefined,
 	documentUrl: typeof window !== "undefined" ? window.location.href : "",
+	routes: new Map(),
 	pageLoadId: "",
 	vitals: {},
 	a11y: {

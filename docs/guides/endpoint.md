@@ -22,6 +22,7 @@ type Report = {
   userId?: string;     // only when you pass `userId`
   timestamp: number;   // when the report was built
   url: string;         // page of the metrics: origin + path, full URL with `fullUrl`
+  route?: string;      // Astro route pattern of that page, e.g. /blog/[slug]
   userAgent?: string;  // only with `includeUserAgent`
 };
 
@@ -55,6 +56,12 @@ A retried report arrives with the same `reportId`. Store the IDs you have accept
 ## Which page a metric belongs to
 
 Metrics belong to the page that was loaded, as in Chrome's field data (CrUX): with Astro's ClientRouter, CLS and INP keep accumulating across client-side navigations and are reported for the landing page. Only with `trackSoftNavigations`, in browsers that report soft navigations, do metrics carry the URL of the navigated-to page. A batch never mixes URLs; metrics of different pages go out as separate reports.
+
+## Group by route
+
+`route` is the Astro route pattern of the page: `/blog/first-post` and `/blog/second-post` both report `/blog/[slug]`. Group by it to get one value per template, for example the 75th percentile of LCP across all articles.
+
+The pattern comes from `Astro.routePattern` and is sent without further configuration. It is missing with Astro 4, which does not provide it, and for soft navigations to a page that does not render the component. Fall back to `url` in these cases.
 
 ## Delivery
 

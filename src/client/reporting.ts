@@ -26,6 +26,8 @@ export interface ReportPayload {
 	timestamp: number;
 	/** Page the metrics were measured on (origin + path unless `fullUrl`). */
 	url: string;
+	/** Astro route pattern of that page, e.g. `/blog/[slug]`, when known. */
+	route?: string;
 	/** Only present with `includeUserAgent`. */
 	userAgent?: string;
 }
@@ -56,13 +58,21 @@ export function createId(): string {
 
 /** Origin and path only, unless the site opted into full URLs. */
 export function reportUrl(href: string): string {
-	if (config.fullUrl) return href;
+	return config.fullUrl ? href : pageKey(href);
+}
+
+/** Origin and path of a URL; identifies a page regardless of `fullUrl`. */
+export function pageKey(href: string): string {
 	try {
 		const url = new URL(href, window.location.href);
 		return `${url.origin}${url.pathname}`;
 	} catch {
 		return href.split(/[?#]/)[0];
 	}
+}
+
+export function rememberRoute(href: string, pattern: string | undefined): void {
+	if (pattern) state.routes.set(pageKey(href), pattern);
 }
 
 export function recordMetric(metric: ReportableMetric): void {
@@ -129,6 +139,8 @@ function buildPayload(url: string, metrics: MetricEntry[]): ReportPayload {
 		timestamp: Date.now(),
 		url,
 	};
+	const route = state.routes.get(pageKey(url));
+	if (route) payload.route = route;
 	if (config.userId) payload.userId = config.userId;
 	if (config.includeUserAgent) payload.userAgent = navigator.userAgent;
 	return payload;

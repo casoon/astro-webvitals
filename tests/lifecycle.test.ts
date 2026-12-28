@@ -4,7 +4,7 @@ import type { BridgedConfig } from "../src/client/config";
 import { config } from "../src/client/config";
 import { setWebVitalsConsent } from "../src/client/consent";
 import { onNavigation } from "../src/client/index";
-import { FAILED_REPORTS_KEY } from "../src/client/reporting";
+import { FAILED_REPORTS_KEY, pageKey } from "../src/client/reporting";
 import { state } from "../src/client/state";
 
 vi.mock("../src/client/metrics/vitals", () => ({
@@ -53,7 +53,7 @@ describe("lifecycle", () => {
 			vi.fn(() => Promise.resolve(new Response(null, { status: 204 }))),
 		);
 		const { initWebVitals } = await import("../src/client/index");
-		initWebVitals({ ...baseConfig });
+		initWebVitals({ ...baseConfig, routePattern: "/" });
 	});
 
 	beforeEach(() => {
@@ -84,6 +84,16 @@ describe("lifecycle", () => {
 		renderConfig({ consent: true });
 		document.dispatchEvent(new Event("astro:after-swap"));
 		expect(config.finalSessionId).toBe(session);
+	});
+
+	it("keeps the landing page's route and learns the next page's", () => {
+		const landing = window.location.href;
+		window.history.pushState({}, "", "/blog/first?ref=home");
+		renderConfig({ consent: true, routePattern: "/blog/[slug]" });
+		document.dispatchEvent(new Event("astro:after-swap"));
+
+		expect(state.routes.get(pageKey(landing))).toBe("/");
+		expect(state.routes.get(pageKey(window.location.href))).toBe("/blog/[slug]");
 	});
 
 	it("pauses and deletes buffered and queued reports when consent is withdrawn", () => {

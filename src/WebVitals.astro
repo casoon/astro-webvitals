@@ -237,6 +237,8 @@ const config = {
 	dashboard,
 	fullUrl,
 	includeUserAgent,
+	// Undefined, and so left out of reports, before Astro 5.
+	routePattern: Astro.routePattern,
 };
 
 // The config travels as inert JSON (not an executable inline script), so pages

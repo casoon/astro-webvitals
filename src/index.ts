@@ -55,6 +55,8 @@ export interface WebVitalsReport {
 	timestamp: number;
 	/** Page the metrics belong to (same as each metric's `url`) */
 	url: string;
+	/** Astro route pattern of that page, e.g. `/blog/[slug]`; needs Astro 5 or later */
+	route?: string;
 	/** Only present with `includeUserAgent` */
 	userAgent?: string;
 }

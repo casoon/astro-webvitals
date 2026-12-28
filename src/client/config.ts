@@ -42,6 +42,8 @@ export interface BridgedConfig {
 	dashboard: boolean;
 	fullUrl: boolean;
 	includeUserAgent: boolean;
+	/** Route of the rendered page, e.g. `/blog/[slug]`; not known before Astro 5. */
+	routePattern?: string;
 }
 
 export interface WebVitalsConfig extends BridgedConfig {

@@ -12,6 +12,7 @@ import {
 	flushMetrics,
 	type ReportPayload,
 	recordMetric,
+	rememberRoute,
 	reportUrl,
 	retryFailedMetrics,
 } from "../src/client/reporting";
@@ -34,6 +35,7 @@ describe("metric reporting", () => {
 		state.metricsBuffer.length = 0;
 		state.batchTimer = null;
 		state.active = true;
+		state.routes.clear();
 		state.documentUrl = "https://example.com/products/shoes?q=secret#reviews";
 		window.localStorage.clear();
 		Object.assign(config, {
@@ -86,6 +88,50 @@ describe("metric reporting", () => {
 		const [payload] = sentPayloads(fetchMock);
 		expect(payload.url).toBe(state.documentUrl);
 		expect(payload.userAgent).toBe(navigator.userAgent);
+	});
+
+	it("adds the Astro route pattern of the page, also with full URLs", () => {
+		rememberRoute(state.documentUrl, "/products/[slug]");
+		recordMetric({ name: "LCP", value: 1200, delta: 1200, id: "v6-1" });
+		flushMetrics();
+		config.fullUrl = true;
+		recordMetric({ name: "INP", value: 80, delta: 80, id: "v6-2" });
+		flushMetrics();
+
+		const payloads = sentPayloads(fetchMock);
+		expect(payloads.map(({ route }) => route)).toEqual([
+			"/products/[slug]",
+			"/products/[slug]",
+		]);
+	});
+
+	it("omits the route when the pattern is unknown", () => {
+		rememberRoute(state.documentUrl, undefined);
+		recordMetric({ name: "LCP", value: 1200, delta: 1200, id: "v6-1" });
+		flushMetrics();
+
+		expect(sentPayloads(fetchMock)[0]).not.toHaveProperty("route");
+	});
+
+	it("gives metrics of different pages their own route", () => {
+		rememberRoute(state.documentUrl, "/products/[slug]");
+		rememberRoute("https://example.com/blog/first", "/blog/[slug]");
+		recordMetric({ name: "CLS", value: 0.1, delta: 0.1, id: "v6-1" });
+		recordMetric({
+			name: "LCP",
+			value: 900,
+			delta: 900,
+			id: "v6-2",
+			url: "https://example.com/blog/first",
+		});
+		flushMetrics();
+
+		expect(
+			sentPayloads(fetchMock).map(({ url, route }) => [url, route]),
+		).toEqual([
+			["https://example.com/products/shoes", "/products/[slug]"],
+			["https://example.com/blog/first", "/blog/[slug]"],
+		]);
 	});
 
 	it("strips the query from any URL in path mode", () => {
@@ -186,6 +232,7 @@ describe("metric reporting", () => {
 	it("retries the stored report unchanged, even from another page", async () => {
 		config.retryFailedMetrics = true;
 		fetchMock.mockRejectedValueOnce(new Error("offline"));
+		rememberRoute(state.documentUrl, "/products/[slug]");
 
 		recordMetric({ name: "INP", value: 220, delta: 220, id: "v6-8" });
 		flushMetrics();
@@ -194,6 +241,7 @@ describe("metric reporting", () => {
 
 		// A later visit to a different page with a different session.
 		state.documentUrl = "https://example.com/checkout";
+		state.routes.clear();
 		config.finalSessionId = "session-later";
 		vi.spyOn(Date, "now").mockReturnValue(Date.now() + 60_000);
 		retryFailedMetrics();
@@ -201,6 +249,7 @@ describe("metric reporting", () => {
 		const retried = sentPayloads(fetchMock)[1];
 		expect(retried).toEqual(first);
 		expect(retried.url).toBe("https://example.com/products/shoes");
+		expect(retried.route).toBe("/products/[slug]");
 		expect(retried.sessionId).toBe("session-test");
 		await vi.waitFor(() => expect(queuedReports()).toEqual([]));
 	});
